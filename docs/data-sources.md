@@ -62,6 +62,19 @@ Findings from the real requests:
 Not verified yet, so not used: NASA GIBS imagery tiles, NASA Earthdata (CMR, AppEEARS), biodiversity datasets
 (none researched yet), and the national meteorological services.
 
+## Added for the map (Prompt 05, verified 13 Dec 2026)
+
+| Source | Gives | Data kind | Auth | Rate limits | Licence and attribution | Coverage | Real request |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [NASA GIBS WMTS](https://nasa-gibs.github.io/gibs-api-docs/) | Daily and annual raster tiles (true colour, AOD, IMERG, NDVI, LST, SMAP, flood, land cover, MERRA-2) | observed / modelled | None | None published; our token bucket 30/s | [NASA open data](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies), credit requested | Global; per-layer start dates in the registry | GetCapabilities and tiles 200; thermal anomaly vector layers 404 |
+| [Hansen Global Forest Change v1.13](https://glad.earthengine.app/view/global-forest-change) | Tree cover loss 2001–2025 tiles | observed | None | None published | CC BY 4.0 | Global land, 30 m | 200 (empty tiles 404) |
+| [JRC Global Surface Water](https://global-surface-water.appspot.com/) | Water occurrence and change 1984–2021 tiles | observed | None | None published | Free with attribution (Copernicus data policy) | Global, 30 m | 200 (empty tiles 404) |
+| [OpenFreeMap](https://openfreemap.org) | Basemap styles and vector tiles (loaded by the browser) | n/a | None | None published | OpenMapTiles, OSM ODbL | Global | 200 from a browser |
+| [Natural Earth 1:110m](https://www.naturalearthdata.com/) | Country boundaries (bundled file) | n/a | None | n/a | Public domain | 177 countries | Downloaded once |
+
+The browser loads basemap tiles from OpenFreeMap directly; it carries no climate data and needs no key. All
+climate tiles go through `/api/tiles`.
+
 ## Adapter contract
 
 ```ts

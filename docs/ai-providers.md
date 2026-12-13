@@ -4,8 +4,9 @@ The AI layer is a thin, provider-neutral interface with two adapters: Gemini by 
 model explains only the evidence that our own tools return. Its output is stored and labelled as an
 `ai_interpretation` record.
 
-Foundation stage: this document plus the interface, tool specs and prompt structure. No live AI calls are made
-until Phase 4.
+Status (Prompt 06, 13 Dec 2026): the Gemini adapter, orchestrator, tools, streaming route and assistant page are
+built (`src/ai/`, `/assistant`). See [assistant.md](assistant.md) for setup, model, tools and security. The
+interface below was the plan; the implemented one is `src/ai/types.ts` (`AIProvider.stream`).
 
 ## Interface
 

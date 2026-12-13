@@ -32,3 +32,20 @@ column layout kept, rows outside the stated range removed, no value edited.
 | `owid-co2-per-capita-2005-excerpt.csv` | `https://ourworldindata.org/grapher/co-emissions-per-capita.csv?v=1&csvType=full&useColumnShortNames=true`: BRA, CHN, DEU, IND, KEN, NPL, USA, OWID_WRL, 2005 onward | 200 (231 coded entities in the full file) |
 | `owid-renewable-share-2005-excerpt.csv` | Renewable share chart as above, same countries and years | 200 |
 | `owid-carbon-intensity-2005-excerpt.csv` | `https://ourworldindata.org/grapher/electricity-mix.csv?frequency=annual&metric=carbon_intensity&source=total&v=1&csvType=full&useColumnShortNames=true`, same countries and years | 200 |
+
+## Added in Prompt 05 (captured 13 Dec 2026, about 08:30 UTC, from a browser on the requester's computer)
+
+Multi-location responses for the global sample grid, for six of its points (22.5° N 77.5° E, 37.5° N 112.5° E,
+7.5° N 22.5° E, 22.5° S 132.5° E, 52.5° N 7.5° E, 7.5° S 62.5° W). The whole 216-point requests were also sent and
+answered 200 (161,577 and 207,712 bytes). Values were copied exactly; the per-location `generationtime_ms` fields
+were removed. No value was edited or invented.
+
+| File | Request | Status |
+| --- | --- | --- |
+| `open-meteo-grid-forecast.json` | `https://api.open-meteo.com/v1/forecast?latitude=22.5,37.5,7.5,-22.5,52.5,-7.5&longitude=77.5,112.5,22.5,132.5,7.5,-62.5&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,precipitation_sum&forecast_days=3&timezone=GMT&wind_speed_unit=ms` | 200, a JSON array in request order |
+| `open-meteo-grid-air-quality.json` | `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=…&longitude=…&current=pm2_5&hourly=pm2_5&forecast_days=1&timezone=GMT` (same points) | 200 |
+
+Tile sources were checked the same day: NASA GIBS GetCapabilities (epsg3857/best) was read for layer ids, formats,
+tile matrix sets and date ranges; GIBS raster tiles answered 200 and the VIIRS/MODIS thermal-anomaly vector tiles
+answered 404. Hansen GFC (`gfc_v1.13/loss_alpha`) and JRC Global Surface Water (`tiles2021/occurrence`, `change`)
+tiles answered 200 from storage.googleapis.com; empty ocean tiles answer 404. Tile images are not stored here.
