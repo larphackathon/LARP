@@ -5,7 +5,8 @@ import { getSource } from "@/core/sources";
 import { KindBadge } from "@/components/ui/kind-badge";
 import { PageContainer, PageHeader } from "@/components/ui/page";
 import { Panel } from "@/components/ui/panel";
-import { RegionalComparison } from "./regional-comparison";
+import { CountryComparison } from "./country-comparison";
+import { GlobalSeries } from "./global-series";
 
 const page = findNavItem("/overview");
 export const metadata: Metadata = { title: page.label };
@@ -16,7 +17,19 @@ export default function OverviewPage() {
     <PageContainer>
       <PageHeader item={page} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <RegionalComparison />
+        <GlobalSeries
+          indicator="global_temperature_anomaly"
+          aggregate="annual"
+          title="Global surface temperature anomaly, yearly since 1880"
+          description="NASA GISTEMP v4 annual means, °C relative to 1951–1980. Historical record, not a forecast."
+        />
+        <GlobalSeries
+          indicator="co2_concentration"
+          aggregate="none"
+          title="Atmospheric CO₂ at Mauna Loa, monthly since 1958"
+          description="Monthly means in ppm. Observed at one station; the seasonal cycle is real, not noise."
+        />
+        <CountryComparison />
         <Panel
           id="coverage"
           title="What each indicator can tell you, and where it comes from"

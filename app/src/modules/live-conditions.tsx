@@ -35,7 +35,7 @@ export function LiveConditions() {
   const { location } = useWorkspace();
   const url = location ? `/api/conditions?lat=${location.lat}&lon=${location.lon}` : null;
   const { status, data, error, retry } = useApi<ConditionsResponse>(url);
-  const byCode = new Map(data?.results.map((r) => [r.indicator, r]) ?? []);
+  const byCode = new Map(status === "ready" ? data.results.map((r) => [r.indicator, r]) : []);
   const shown = status === "ready" ? CONDITION_INDICATORS.map((c) => byCode.get(c)?.records.at(-1) ?? null) : [];
   useLedgerReport("conditions", countKinds(shown));
   const loading = status === "loading";

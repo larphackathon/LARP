@@ -56,7 +56,7 @@ export function TimeSeriesChart({ records, unitLabel, height = 260 }: { records:
   return (
     <>
       <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 600, height }}>
-        <ComposedChart data={data} margin={{ top: 12, right: 12, bottom: 4, left: -8 }}>
+        <ComposedChart data={data} margin={{ top: 12, right: 28, bottom: 4, left: -8 }}>
           <CartesianGrid stroke="var(--data-grid)" vertical={false} />
           <XAxis
             dataKey="label"

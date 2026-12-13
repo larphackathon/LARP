@@ -84,11 +84,15 @@ export function MetricCard({ indicator, record, unavailableReason, substitutionN
         </div>
       ) : (
         <p className="font-mono text-micro text-ink-3">
-          {unavailableReason ?? "No data."} {record === null && `Expected from ${expected}.`}
+          {withStop(unavailableReason ?? "No data")} {record === null && `Expected from ${expected}.`}
         </p>
       )}
     </div>
   );
+}
+
+function withStop(s: string) {
+  return /[.!?]$/.test(s.trim()) ? s : `${s}.`;
 }
 
 /** Lays out MetricCards inside one bordered strip with hairline dividers. */

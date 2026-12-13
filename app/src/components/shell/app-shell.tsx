@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <NavList />
             </div>
             <p className="border-t border-line px-4 py-3 font-mono text-micro text-ink-3">
-              Build: app shell · no live data
+              Build: data engine · keyless sources only
             </p>
           </aside>
 

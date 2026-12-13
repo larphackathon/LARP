@@ -28,7 +28,7 @@ export default function GeographicPage() {
         <Panel
           id="map"
           title="Map"
-          description="MapLibre GL with OpenFreeMap tiles, added in Phase 3."
+          description="Map library not chosen yet (MapLibre or Leaflet is an open decision)."
           className="lg:col-span-8"
           footer={<SourceAttribution note="no map tiles loaded" />}
         >

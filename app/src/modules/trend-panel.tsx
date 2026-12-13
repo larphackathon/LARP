@@ -44,7 +44,7 @@ export function TrendPanel({ height = 260 }: { height?: number }) {
       ? `/api/observations?indicator=${code}&mode=series&lat=${location.lat}&lon=${location.lon}&from=${q.from}&to=${q.to}&aggregate=${q.aggregate}`
       : null;
   const { status, data, error, retry } = useApi<ObservationsResponse>(url);
-  const records = data?.status === "ok" ? data.records : [];
+  const records = status === "ready" && data.status === "ok" ? data.records : [];
   useLedgerReport("trend", status === "ready" ? countKinds(records) : {});
   const src = data?.sourceId ? getSource(data.sourceId) : undefined;
   const nulls = records.filter((r) => r.value === null).length;
