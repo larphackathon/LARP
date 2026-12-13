@@ -13,6 +13,16 @@ const optionalSecret = z
   .optional();
 
 const EnvSchema = z.object({
+  /** Postgres connection string (Supabase or other). Unset = embedded PGlite in app/.data (local dev). */
+  DATABASE_URL: optionalSecret.pipe(z.string().regex(/^postgres(ql)?:\/\//, "must start with postgres:// or postgresql://").optional()),
+  /** Folder for PGlite when DATABASE_URL is unset; "memory://" keeps it in memory */
+  SACHET_PGLITE_DIR: optionalSecret,
+  /** HMAC key for demo session cookies (Prompt 5). At least 32 characters when set. */
+  SESSION_SECRET: optionalSecret.pipe(z.string().min(32).optional()),
+  /** Code required for privileged demo roles on a deployed site (Prompt 5) */
+  DEMO_ACCESS_CODE: optionalSecret,
+  /** Bearer secret for POST /api/sachet/ingest (Prompt 3). At least 24 characters when set. */
+  INGEST_SECRET: optionalSecret.pipe(z.string().min(24).optional()),
   OPENAQ_API_KEY: optionalSecret,
   NASA_FIRMS_MAP_KEY: optionalSecret,
   NOAA_NCEI_TOKEN: optionalSecret,

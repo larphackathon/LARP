@@ -1,6 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Bell,
   BookOpenText,
+  Info,
+  LayoutDashboard,
+  Map as MapIcon,
+  ScrollText,
   ChartLine,
   Database,
   Gauge,
@@ -35,15 +40,61 @@ export interface NavGroup {
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    id: "monitor",
-    label: "Monitor",
+    id: "sachet",
+    label: "Sachet",
     items: [
       {
         href: "/",
+        label: "Dashboard",
+        description: "Hazard intelligence for Nepal: what is recorded, forecast or reported, with every source, time and gap shown.",
+        icon: LayoutDashboard,
+        keywords: ["home", "sachet", "nepal", "hazard", "summary", "overview", "dashboard"],
+        phase: 2,
+      },
+      {
+        href: "/map",
+        label: "Hazard map",
+        description: "Nepal's provinces and districts, ready for hazard layers, place checks and route checks.",
+        icon: MapIcon,
+        keywords: ["map", "districts", "provinces", "nepal", "route", "place"],
+        phase: 4,
+      },
+      {
+        href: "/incidents",
+        label: "Incidents",
+        description: "Historical, reported and verified incidents, each labelled with where it came from and whether anyone checked it.",
+        icon: ScrollText,
+        keywords: ["incidents", "reports", "wildlife", "flood", "timeline", "verified"],
+        phase: 2,
+      },
+      {
+        href: "/alerts",
+        label: "Alert centre",
+        description: "Demonstration alerts with approval, expiry and all-clear. Nothing is ever sent.",
+        icon: Bell,
+        keywords: ["alerts", "warnings", "advisory", "watch", "demo"],
+        phase: 5,
+      },
+      {
+        href: "/about",
+        label: "About and sources",
+        description: "What Sachet is, what it covers, where each data source stands and what is still future work.",
+        icon: Info,
+        keywords: ["about", "sources", "coverage", "limitations", "licence", "feed health"],
+        phase: 2,
+      },
+    ],
+  },
+  {
+    id: "monitor",
+    label: "Climate context",
+    items: [
+      {
+        href: "/climate",
         label: "Command center",
         description: "Atmospheric, climate change, environmental and energy indicators, each with its period, kind, comparison, trend and source.",
         icon: Gauge,
-        keywords: ["home", "dashboard", "overview", "indicators", "summary", "command center"],
+        keywords: ["climate", "global", "overview", "indicators", "command center"],
         phase: 4,
       },
       {

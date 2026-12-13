@@ -120,7 +120,7 @@ unavailable and unknown states · no mob or unrest categories · minimal persona
 | Q3 | Can the four missing spec files be supplied? They may define roles, tiers or wording | Prompt 5 governance details |
 | Q4 | ~~Approve 4 packages?~~ **Answered 13 Dec: approved.** `drizzle-orm`, `@electric-sql/pglite`, `postgres`, `drizzle-kit` (dev). The person also allowed database setup through the connected Supabase plugin and asked to proceed without stopping unless a human step is needed | — |
 | Q5 | Who creates the Supabase project and the NASA FIRMS and OpenAQ keys, and when? | Deployed database (Prompt 2/6), fire and station AQI (Prompt 3) |
-| Q6 | Approve the Sachet design addendum (risk scale, DEMO marking, alert surfaces) when Prompt 2 posts it | Prompt 2 UI |
+| Q6 | Review the Sachet design addendum (app/docs/design-system.md §7). Built without waiting, under the person's "keep going" instruction; change it there if it is not right | — |
 | Q7 | ~~Demo area?~~ **Answered 13 Dec: all of Nepal; Chitwan is only an example** | — |
 
 ## Implementation plan for Prompts 2–6
@@ -235,3 +235,59 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
   clean.
 - **Next:** run Prompt 2 starting from this file. Q1, Q4 and Q7 were answered on 13 Dec; Q2, Q3 and Q5 remain open
   but do not block Prompt 2.
+
+## Prompt 2 Complete
+
+- **Done:** Postgres schema (16 tables), first migration, PGlite/Postgres switch, insert-only seed, read API,
+  Sachet shell and pages, DEMO marking, risk scale, feed and verification badges, database health check.
+- **Created:** `app/drizzle.config.ts`; `app/scripts/db-migrate.mts`, `db-seed.mts`; `app/src/server/db/`
+  (`schema.ts`, `connect.ts`, `index.ts`, `seed.ts`, `seed-data.ts`, `ids.ts`, `migrations/0000_sachet_foundation.sql`);
+  `app/src/server/sachet-api.ts`; `app/src/core/sachet.ts`; `app/src/data/sachet/nepal-districts.json`;
+  `app/src/services/sachet/{areas,records}.ts`; `app/src/components/sachet/*`; `app/src/modules/sachet/records.tsx`;
+  `app/src/lib/sachet-types.ts`; pages `/` (new dashboard), `/map`, `/incidents`, `/alerts`, `/about`;
+  9 routes under `app/src/app/api/sachet/`; tests `app/test/sachet/{db,routes}.test.ts`.
+- **Modified:** `package.json` (4 approved packages, `db:*` scripts, Node ≥ 22.18), `tsconfig.json`
+  (`allowImportingTsExtensions`, so the scripts run TypeScript directly), `next.config.ts` (PGlite external,
+  migrations traced; no deploy settings), `.env.example`, `.gitignore` (`/.data/`), `src/server/env.ts`,
+  `src/config/{navigation,site}.ts`, `globals.css` (risk tokens), `api/health`, READMEs, `docs/decisions.md`
+  (032–034), `app/docs/design-system.md` §7. The command center moved from `/` to `/climate` (git mv).
+- **Database:** see app/README "Database". Fresh clone: `npm install && npm run dev` (PGlite migrates and
+  seeds itself). Supabase: set `DATABASE_URL`, then `npm run db:migrate && npm run db:seed`. **Not yet applied
+  to Supabase** (the person's project was empty and they are supplying their own data; no table was created
+  there).
+- **Models:** areas (country → province → district, GeoJSON + bbox), users (role, tier, no contact data),
+  user_area_scopes, data_sources (`connection` live/curated/placeholder/demo), evidence_records (observed,
+  historical, modelled, forecast in one table with the full provenance record), incidents (+ origin,
+  verification status, duplicate_of), verification_records, risk_assessments, safety_actions, alerts
+  (`is_demo` forced true by a CHECK), alert_targets, alert_actions, alert_evidence (exactly one link per row),
+  demo_deliveries (`channel = 'demo'` forced), ingestion_runs, audit_events. Closed lists are CHECK constraints.
+- **Seed:** 85 areas, 9 sources, 7 demo users (one per role, Chitwan scopes for reporter, verifier, author and
+  approver with tier max `watch`), 3 demo evidence values, 3 demo incidents (1 verified + verification record,
+  1 unverified, 1 wildlife-context example), 1 example assessment (`demo-example` v0), 1 draft advisory alert.
+- **Public read rules (until Prompt 5 auth):** verified, historical and fictional demo incidents only; real
+  unverified reports are counted but hidden; locations rounded to 3 decimals (~100 m), precision at least
+  100 m; reporter never exposed.
+- **Tests:** `npm test` 192 of 192 pass (170 existing + 22 new: migrations, seed idempotency, labels,
+  provenance validity, constraints, every route's shape, 400 and 404 paths, health database check).
+  `npm run lint` clean, `npm run typecheck` clean, `npm run build` succeeds. Browser check at 1440 and 360 px:
+  no horizontal overflow after fixing the incident filters; the map falls back to a plain background when
+  OpenFreeMap is unreachable (it is blocked in the build sandbox) and still draws the 77 districts.
+- **Deferred / known gaps:** local-level and ward boundaries (need a licensed file; ask the person, who has
+  data ready); `name_ne` and p-codes empty; the dashboard's assessments and evidence are demo rows until
+  Prompt 3; the map has no hazard layers or keyboard district picker until Prompt 4; alert actions until
+  Prompt 5.
+- **Decisions preserved:** stack, architecture decisions 1–8, MVP scope and every safety constraint above are
+  unchanged.
+
+### Prompt 3 handoff checklist
+
+1. Verify BIPAD, DHM, FIRMS, OpenAQ and wildlife datasets; record outcomes in `docs/sachet/DATA_SOURCES.md`.
+2. Ingestion: `services/sachet/ingest.ts` writing `evidence_records` (ON CONFLICT on `record_id`) and an
+   `ingestion_runs` row per source per run; `npm run ingest` and `POST /api/sachet/ingest` (Bearer
+   `INGEST_SECRET`).
+3. Hazard modules `services/sachet/hazards/{rain,flood,air,fire,wildlife}.ts` over the existing Open-Meteo
+   adapters (forecast, air quality, flood) for any point or area in Nepal.
+4. Risk engine `services/sachet/risk/` with versioned cited rules, `insufficient_data`, freshness → confidence,
+   generated explanations; store results in `risk_assessments` (`is_demo = false`).
+5. `GET /api/sachet/assess?area=<uuid>|lat=&lon=`; make `listSources()` feed state use the new runs.
+6. Docs `HAZARD_INTELLIGENCE.md` and `RISK_METHODOLOGY.md`; tests with recorded fixtures only.
