@@ -77,12 +77,13 @@ describe("/api/sachet/areas", () => {
 describe("/api/sachet/incidents", () => {
   it("rounds locations, hides reporter identity and labels demo rows", async () => {
     const { GET } = await import("@/app/api/sachet/incidents/route");
-    const b = await (await GET(req("/api/sachet/incidents"))).json();
-    expect(b.count).toBe(3);
+    const b = await (await GET(req("/api/sachet/incidents?limit=100"))).json();
+    expect(b.count).toBe(b.incidents.length);
+    const demo = b.incidents.filter((i: { demoLabel: string | null }) => i.demoLabel);
+    expect(demo.length).toBe(3);
     for (const i of b.incidents) {
       expect(i).not.toHaveProperty("reporterId");
-      expect(i.demoLabel).toBe(DEMO_RECORD_LABEL);
-      expect(Math.round(i.location.lat * 1000)).toBe(i.location.lat * 1000);
+      if (i.location) expect(Math.round(i.location.lat * 1000)).toBe(i.location.lat * 1000);
     }
     const verified = b.incidents.find((i: { verificationStatus: string; verification: unknown }) => i.verificationStatus === "verified" && i.verification);
     expect(verified.verification.verifier).toContain("Demo Verifier");
@@ -90,8 +91,8 @@ describe("/api/sachet/incidents", () => {
 
   it("filters by status and type, and rejects categories outside the closed list", async () => {
     const { GET } = await import("@/app/api/sachet/incidents/route");
-    const u = await (await GET(req("/api/sachet/incidents?status=unverified"))).json();
-    expect(u.incidents.map((i: { type: string }) => i.type)).toEqual(["flood"]);
+    const u = await (await GET(req("/api/sachet/incidents?status=unverified&limit=100"))).json();
+    expect(u.incidents.filter((i: { type: string }) => i.type !== "wildlife").map((i: { type: string }) => i.type)).toEqual(["flood"]);
     expect((await GET(req("/api/sachet/incidents?type=protest"))).status).toBe(400);
     expect((await GET(req("/api/sachet/incidents?limit=0"))).status).toBe(400);
   });

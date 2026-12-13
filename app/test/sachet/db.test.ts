@@ -56,10 +56,18 @@ describe("seed", () => {
   it("labels every fictional row and stores no contact details", async () => {
     const incidents = await h.db.select().from(t.incidents);
     expect(incidents.length).toBeGreaterThanOrEqual(3);
-    for (const i of incidents) {
-      expect(i.isDemo).toBe(true);
+    for (const i of incidents.filter((x) => x.isDemo)) {
       expect(i.description).toContain(DEMO_RECORD_LABEL);
       expect(i.title.startsWith("DEMO")).toBe(true);
+    }
+    // The uploaded wildlife compilation is real-source context: never demo, never verified, never located.
+    const compiled = incidents.filter((x) => x.sourceId === "nepal-wildlife-compilation-2026");
+    expect(compiled.length).toBe(77);
+    for (const i of compiled) {
+      expect(i.isDemo).toBe(false);
+      expect(i.verificationStatus).toBe("unverified");
+      expect(i.origin).toBe("historical_dataset");
+      expect(i.lat).toBeNull();
     }
     const users = await h.db.select().from(t.users);
     expect(new Set(users.map((u) => u.role))).toEqual(new Set(t.ROLES));
