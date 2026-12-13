@@ -44,6 +44,18 @@
   --series-observed: #1f6fc4;
   --series-forecast: #c85a1e;
   --data-grid: #e3e9e7;
+  /* Categorical series for compared entities (countries, places, years), fixed order, never cycled.
+     Validated with the dataviz palette validator (adjacent CVD ΔE ≥ 10.5). Slot 4 is below 3:1 on
+     white, so every chart using it carries direct labels or a table view. */
+  --cat-1: #1f6fc4;
+  --cat-2: #c85a1e;
+  --cat-3: #00a383;
+  --cat-4: #d39200;
+  --cat-5: #d2558a;
+  /* Diverging pair for values above and below a baseline, with a neutral midpoint. */
+  --div-cold: #2f6db0;
+  --div-warm: #c4532a;
+  --div-mid: #e9eeed;
 
   --shadow-overlay: 0 12px 32px -8px rgba(18, 34, 43, 0.28), 0 2px 6px rgba(18, 34, 43, 0.12);
   --sample-stripe: rgba(147, 96, 15, 0.07);
@@ -85,6 +97,14 @@
   --series-observed: #338ced;
   --series-forecast: #e76624;
   --data-grid: #24363f;
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --div-cold: #78a9e0;
+  --div-warm: #ee8a5f;
+  --div-mid: #24353d;
 
   --shadow-overlay: 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
   --sample-stripe: rgba(227, 176, 94, 0.06);
