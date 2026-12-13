@@ -118,7 +118,7 @@ unavailable and unknown states · no mob or unrest categories · minimal persona
 | Q1 | ~~Same project?~~ **Answered 13 Dec: yes, Sachet is this project renamed** | — |
 | Q2 | Please supply the real Prompt 6. The file has Prompt 5 twice | Prompt 6 (planned below from the P1 summary) |
 | Q3 | Can the four missing spec files be supplied? They may define roles, tiers or wording | Prompt 5 governance details |
-| Q4 | Approve 4 new packages for Prompt 2: `drizzle-orm`, `@electric-sql/pglite`, `postgres`, `drizzle-kit` (dev)? | Prompt 2 database |
+| Q4 | ~~Approve 4 packages?~~ **Answered 13 Dec: approved.** `drizzle-orm`, `@electric-sql/pglite`, `postgres`, `drizzle-kit` (dev). The person also allowed database setup through the connected Supabase plugin and asked to proceed without stopping unless a human step is needed | — |
 | Q5 | Who creates the Supabase project and the NASA FIRMS and OpenAQ keys, and when? | Deployed database (Prompt 2/6), fire and station AQI (Prompt 3) |
 | Q6 | Approve the Sachet design addendum (risk scale, DEMO marking, alert surfaces) when Prompt 2 posts it | Prompt 2 UI |
 | Q7 | ~~Demo area?~~ **Answered 13 Dec: all of Nepal; Chitwan is only an example** | — |
@@ -132,7 +132,7 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
 ### Prompt 2: foundation, database, models, demo data
 
 - **Objective:** a running Sachet shell backed by Postgres, with schema, migrations, seed and API reads.
-- **Prerequisites:** Q4 answered (Q1 and Q7 are answered). Q6 is requested at the start of the prompt.
+- **Prerequisites:** none open (Q1, Q4 and Q7 answered 13 Dec). Q6 is requested at the start of the prompt.
 - **Implement:** design addendum in `app/docs/design-system.md` (ask for approval, then build) · risk-level and
   DEMO components · Drizzle schema for all entities in ARCHITECTURE §6 · PGlite/Supabase client switch on
   `DATABASE_URL` · `db:migrate` and `db:seed` npm scripts · Nepal areas: provinces, districts and local levels for the whole
@@ -233,5 +233,5 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
   `docs/decisions.md` (entries 026–031); `README.md` (one Sachet pointer).
 - **No application code, packages or deploy settings changed.** Baseline: 170 of 170 tests, lint and typecheck
   clean.
-- **Next:** answer Q4 (and ideally Q2, Q3 and Q5), then run Prompt 2 starting from this file. Q1 and Q7 were
-  answered on 13 Dec.
+- **Next:** run Prompt 2 starting from this file. Q1, Q4 and Q7 were answered on 13 Dec; Q2, Q3 and Q5 remain open
+  but do not block Prompt 2.
