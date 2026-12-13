@@ -3,6 +3,8 @@ import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import * as t from "@/server/db/schema";
 import { isStale } from "@/core/validation";
+import { healthOf } from "@/adapters/registry";
+import { freshnessOf, type Freshness } from "./freshness";
 import type { ProvenanceRecord } from "@/core/provenance";
 import { ALERT_DEMO_NOTICE, DEMO_RECORD_LABEL, ESTIMATE_NOTICE, RISK_ORDER, type RiskLevel } from "@/core/sachet";
 import { areaNames } from "./areas";
@@ -196,13 +198,16 @@ export interface EvidenceView {
   issuedAt: string | null;
   retrievedAt: string;
   stale: boolean;
+  freshness: Freshness;
+  /** live: fetched from a provider by Sachet; demo: fictional seed value */
+  category: "live" | "demo";
   isDemo: boolean;
   isOfficialWarning: boolean;
   source: { id: string; name: string; attribution: string; connection: string };
   record: ProvenanceRecord;
 }
 
-export async function listEvidence(q: { area?: string; hazard?: string; kind?: string; limit: number }, now = Date.now()): Promise<EvidenceView[]> {
+export async function listEvidence(q: { area?: string; hazard?: string; kind?: string; source?: string; limit: number; offset?: number }, now = Date.now()): Promise<EvidenceView[]> {
   const db = await getDb();
   const rows = await db
     .select({ e: t.evidenceRecords, s: t.dataSources })
@@ -213,10 +218,12 @@ export async function listEvidence(q: { area?: string; hazard?: string; kind?: s
         q.area ? eq(t.evidenceRecords.areaId, q.area) : undefined,
         q.hazard ? eq(t.evidenceRecords.hazardType, q.hazard) : undefined,
         q.kind ? eq(t.evidenceRecords.kind, q.kind) : undefined,
+        q.source ? eq(t.evidenceRecords.sourceId, q.source) : undefined,
       ),
     )
     .orderBy(desc(t.evidenceRecords.validFrom))
-    .limit(q.limit);
+    .limit(q.limit)
+    .offset(q.offset ?? 0);
   const names = await areaNames();
   return rows.map(({ e, s }) => {
     const record = e.record as ProvenanceRecord;
@@ -233,6 +240,8 @@ export async function listEvidence(q: { area?: string; hazard?: string; kind?: s
       issuedAt: iso(e.issuedAt),
       retrievedAt: iso(e.retrievedAt)!,
       stale: isStale(record, now),
+      freshness: freshnessOf(record, now),
+      category: e.isDemo ? ("demo" as const) : ("live" as const),
       isDemo: e.isDemo,
       isOfficialWarning: e.isOfficialWarning,
       source: { id: s.id, name: s.name, attribution: s.attribution, connection: s.connection },
@@ -246,6 +255,7 @@ export async function listEvidence(q: { area?: string; hazard?: string; kind?: s
 export interface AssessmentView {
   id: string;
   area: { id: string; name: string } | null;
+  point: { lat: number; lon: number } | null;
   hazardType: string;
   level: RiskLevel;
   ruleSet: string;
@@ -255,6 +265,7 @@ export interface AssessmentView {
   explanation: string;
   missingInputs: string[];
   evidenceIds: string[];
+  factors: unknown[];
   assessedAt: string;
   validUntil: string;
   expired: boolean;
@@ -262,18 +273,13 @@ export interface AssessmentView {
   notice: string;
 }
 
-export async function listAssessments(q: { area?: string; limit: number }, now = Date.now()): Promise<AssessmentView[]> {
-  const db = await getDb();
-  const rows = await db
-    .select()
-    .from(t.riskAssessments)
-    .where(q.area ? eq(t.riskAssessments.areaId, q.area) : undefined)
-    .orderBy(desc(t.riskAssessments.assessedAt))
-    .limit(q.limit);
-  const names = await areaNames();
-  return rows.map((r) => ({
+type AssessmentRow = typeof t.riskAssessments.$inferSelect;
+
+function assessmentView(r: AssessmentRow, names: Map<string, string>, now: number): AssessmentView {
+  return {
     id: r.id,
     area: r.areaId ? { id: r.areaId, name: names.get(r.areaId) ?? "Unknown area" } : null,
+    point: r.lat !== null && r.lon !== null ? { lat: r.lat, lon: r.lon } : null,
     hazardType: r.hazardType,
     level: r.level as RiskLevel,
     ruleSet: r.ruleSet,
@@ -283,12 +289,45 @@ export async function listAssessments(q: { area?: string; limit: number }, now =
     explanation: r.explanation,
     missingInputs: r.missingInputs as string[],
     evidenceIds: r.evidenceIds as string[],
+    factors: r.contributingFactors as unknown[],
     assessedAt: iso(r.assessedAt)!,
     validUntil: iso(r.validUntil)!,
     expired: Date.parse(iso(r.validUntil)!) < now,
     isDemo: r.isDemo,
     notice: ESTIMATE_NOTICE,
-  }));
+  };
+}
+
+/**
+ * Stored assessments, newest first. latest=true keeps only the newest per area and hazard, so a
+ * summary never mixes an old level with a new one.
+ */
+export async function listAssessments(q: { area?: string; hazard?: string; latest?: boolean; limit: number }, now = Date.now()): Promise<AssessmentView[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(t.riskAssessments)
+    .where(and(q.area ? eq(t.riskAssessments.areaId, q.area) : undefined, q.hazard ? eq(t.riskAssessments.hazardType, q.hazard) : undefined))
+    .orderBy(desc(t.riskAssessments.assessedAt))
+    .limit(q.latest ? 500 : q.limit);
+  const names = await areaNames();
+  let list = rows;
+  if (q.latest) {
+    const seen = new Set<string>();
+    list = rows.filter((r) => {
+      const k = `${r.areaId}|${r.hazardType}|${r.isDemo}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  return list.slice(0, q.limit).map((r) => assessmentView(r, names, now));
+}
+
+export async function getAssessment(id: string, now = Date.now()): Promise<AssessmentView | null> {
+  const db = await getDb();
+  const [row] = await db.select().from(t.riskAssessments).where(eq(t.riskAssessments.id, id)).limit(1);
+  return row ? assessmentView(row, await areaNames(), now) : null;
 }
 
 // ---------- sources and feed health ----------
@@ -327,8 +366,20 @@ export async function listSources(): Promise<SourceView[]> {
       state = "healthy";
       explanation = s.connection === "demo" ? "Fictional records stored in the database. Not a live feed." : "Reviewed file stored in the repository. Not a live feed.";
     } else if (last) {
-      state = last.status === "failed" ? "unavailable" : last.status === "partial" ? "degraded" : "healthy";
-      explanation = `Last run ${last.status}.`;
+      if (last.status === "failed" && lastOk) {
+        state = "degraded";
+        explanation = `The latest refresh failed; earlier data from ${iso(lastOk.finishedAt)} is kept and shown with its own time.`;
+      } else {
+        state = last.status === "failed" ? "unavailable" : last.status === "partial" ? "degraded" : "healthy";
+        explanation = last.status === "ok" ? "Last ingestion run succeeded." : last.status === "partial" ? "Last run succeeded for some places only." : "Last ingestion run failed and no earlier data is stored.";
+      }
+    } else {
+      // No stored run yet: report what this server process has seen from the adapter
+      const h = healthOf(s.id);
+      if (h && h.status !== "unknown") {
+        state = h.status === "operational" ? "healthy" : h.status === "degraded" ? "degraded" : "unavailable";
+        explanation = `No ingestion run stored yet. This server's last request ${h.status === "operational" ? "succeeded" : "had problems"}.`;
+      }
     }
     return {
       id: s.id,
@@ -371,7 +422,7 @@ export async function dashboardSummary(now = Date.now()): Promise<SummaryView> {
     .groupBy(t.incidents.verificationStatus, t.incidents.isDemo);
   const alertCounts = await db.select({ state: t.alerts.state, n: sql<number>`count(*)::int` }).from(t.alerts).groupBy(t.alerts.state);
   const sourceCounts = await db.select({ c: t.dataSources.connection, n: sql<number>`count(*)::int` }).from(t.dataSources).groupBy(t.dataSources.connection);
-  const assessments = await listAssessments({ limit: 10 }, now);
+  const assessments = await listAssessments({ limit: 20, latest: true }, now);
   const current = assessments.filter((a) => !a.expired);
   const top = [...current].sort((a, b) => RISK_ORDER.indexOf(a.level) - RISK_ORDER.indexOf(b.level))[0];
   const demoCounts = await Promise.all([
@@ -391,7 +442,7 @@ export async function dashboardSummary(now = Date.now()): Promise<SummaryView> {
       latest: await listIncidents({ limit: 5 }),
     },
     alerts: { byState: Object.fromEntries(alertCounts.map((r) => [r.state, r.n])), latest: await listAlerts({ limit: 3 }) },
-    assessments: { latest: assessments.slice(0, 5), highest: top ? { level: top.level, hazardType: top.hazardType, area: top.area?.name ?? null } : null },
+    assessments: { latest: assessments.filter((a) => !a.expired || a.isDemo).slice(0, 8), highest: top ? { level: top.level, hazardType: top.hazardType, area: top.area?.name ?? null } : null },
     evidence: await listEvidence({ limit: 6 }, now),
     sources: { total: sourceCounts.reduce((a, r) => a + r.n, 0), byConnection: Object.fromEntries(sourceCounts.map((r) => [r.c, r.n])) },
     demo: { records: demoCounts.reduce((a, [r]) => a + r.n, 0), label: DEMO_RECORD_LABEL },

@@ -291,3 +291,33 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
    generated explanations; store results in `risk_assessments` (`is_demo = false`).
 5. `GET /api/sachet/assess?area=<uuid>|lat=&lon=`; make `listSources()` feed state use the new runs.
 6. Docs `HAZARD_INTELLIGENCE.md` and `RISK_METHODOLOGY.md`; tests with recorded fixtures only.
+
+## Prompt 3 — Hazard Intelligence Complete
+
+- **Providers live:** Open-Meteo forecast (rain), air quality (CAMS PM2.5), flood (GloFAS discharge forecast
+  and 1991–2020 record), all keyless, through the existing adapters. **Cached:** last real values kept in
+  `evidence_records` and used when a refresh fails. **Researched, not integrated:** DHM data and warnings,
+  BIPAD (no documented public API or licence found), NASA FIRMS and OpenAQ (need keys), wildlife datasets
+  (none openly licensed and reachable). Details: `docs/sachet/DATA_SOURCES.md`.
+- **Credentials:** none available. Fire is `insufficient_data`; air quality is modelled only.
+- **Rules (v1.0.0):** rain (DHM intensity terms), flood context (GloFAS percentile vs own 1991–2020 record),
+  air quality (WHO 2021 PM2.5), wildlife context (documented incidents within 15 km, by recency), landslide
+  and fire context-only (no level). `docs/sachet/RISK_METHODOLOGY.md`.
+- **Freshness:** fresh / aging / stale / expired / unavailable / unknown, per kind and per source update
+  cycle (`HAZARD_INTELLIGENCE.md` §4).
+- **New code:** `services/sachet/{freshness,assess}.ts`, `services/sachet/risk/{engine,confidence,types}.ts`,
+  `risk/rules/{rain,flood,air,wildlife,context-only}.ts`; flood adapter date range (additive).
+- **Migration:** `0001_assessment_point` adds `risk_assessments.lat/lon`.
+- **Endpoints:** `GET /api/sachet/assess?area=|lat=&lon=` (stores at most every 15 min per place),
+  `GET /api/sachet/assessments/:id`, `POST /api/sachet/ingest` (Bearer `INGEST_SECRET`), `npm run ingest`;
+  filters `evidence?source=&offset=`, `assessments?hazard=&latest=true`. Feed state now comes from
+  ingestion runs ("degraded: latest refresh failed, earlier data kept").
+- **Tests:** 219 of 219 pass (27 new: rule boundaries, freshness, missing → insufficient, observation ≠
+  forecast, demo → low confidence, explanations cite only used evidence, summary driver, end-to-end assess on
+  recorded Kathmandu responses, idempotent ingest, failed refresh keeps data). Lint and typecheck clean.
+- **Gaps:** no real wildlife or incident data loaded (the person has data ready: ask for it); the flood
+  comparison record has no recorded fixture, so it is untested against a real response; local levels missing.
+- **Prompt 4 handoff:** the map and place check call `GET /api/sachet/assess` and render
+  `assessments[].{level,explanation,factors,missing,confidence,validUntil}` and `summary.drivers`; the field
+  page uses the same call with the device point; incidents timeline uses `/api/sachet/incidents`; the
+  assistant gets read-only tools over `assessPlace(store:false)`, `listIncidents`, `listSources`.

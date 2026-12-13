@@ -50,7 +50,7 @@ runs in memory. With `DATABASE_URL` (Supabase or any Postgres) nothing is change
     unverified flood report, a wildlife-context example, illustrative temperature, PM2.5 and rain-forecast values,
     one example risk assessment and one draft advisory alert. Chitwan District is the worked example.
 
-### Sachet API (read-only in this stage)
+### Sachet API
 
 | Route | Returns |
 | --- | --- |
@@ -63,6 +63,9 @@ runs in memory. With `DATABASE_URL` (Supabase or any Postgres) nothing is change
 | `GET /api/sachet/evidence?area=&hazard=&kind=&limit=` | Stored observations and forecasts, each with its provenance record and a stale flag |
 | `GET /api/sachet/assessments?area=&limit=` | Stored risk assessments |
 | `GET /api/sachet/sources` | Data sources with connection and feed state |
+| `GET /api/sachet/assess?area=\|lat=&lon=` | Per-hazard assessments for a district or a point in Nepal, with evidence, missing inputs, confidence, expiry and a summary naming the driver |
+| `GET /api/sachet/assessments/:id` | One stored assessment |
+| `POST /api/sachet/ingest` | Bearer `INGEST_SECRET`. Ingests and assesses districts (default Chitwan, Kathmandu); `npm run ingest` calls it on the running server |
 | `GET /api/health` | Now also reports `database` (status, driver, latency) |
 
 Bad input returns 400 with the failing fields, an unknown id 404, and a database failure 503 with a plain message.
