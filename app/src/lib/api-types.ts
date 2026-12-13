@@ -52,3 +52,13 @@ export interface Place {
   admin1?: string;
   timezone?: string;
 }
+
+// Analytical routes added in Prompt 04. Types come from the server services (type-only imports).
+export type { AnalysisResponse as AnalysisPayload, CompareResponse, CrossSectionResponse, InsightsResponse, OverviewItem, OverviewResponse } from "@/services/intelligence";
+export type { SeriesAnalysis, Comparison } from "@/services/analysis";
+export type { AnalysisSummary } from "@/services/summary";
+export type { Insight, RuleRun } from "@/services/insights";
+
+import type { AnalysisResponse as _A } from "@/services/intelligence";
+/** GET /api/analysis body (records included). */
+export type AnalysisApi = _A & { query: Record<string, unknown> };

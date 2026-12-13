@@ -10,11 +10,9 @@ import { EmptyState } from "@/components/ui/states";
 import { KindBadge } from "@/components/ui/kind-badge";
 import { ContextBar } from "@/modules/context-bar";
 import { EvidenceLedger, LedgerProvider } from "@/modules/evidence-ledger";
-import { GeoSnapshot } from "@/modules/geo-snapshot";
-import { GlobalContext } from "@/modules/global-context";
-import { LiveConditions } from "@/modules/live-conditions";
 import { SourceHealthTable } from "@/modules/source-health-table";
-import { TrendPanel } from "@/modules/trend-panel";
+import { FilterBar } from "@/components/workspace/filter-bar";
+import { CommandCenter } from "./command-center";
 
 const page = findNavItem("/");
 export const metadata: Metadata = { title: page.label };
@@ -29,23 +27,11 @@ export default function DashboardPage() {
         <ContextBar />
         <EvidenceLedger />
 
-        <section aria-labelledby="indicators-title" className="mb-5">
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="indicators-title" className="text-h2 font-semibold">
-              Current conditions
-            </h2>
-            <p className="text-small text-ink-3">Model values for the grid cell nearest the place. Not station readings unless labelled Observed.</p>
-          </div>
-          <LiveConditions />
-        </section>
+        <FilterBar show={["countries", "families", "providers", "availability"]} note="countries apply to climate-change and energy sections" />
+        <CommandCenter />
 
+        <h2 className="mt-8 mb-3 text-h2 font-semibold">Evidence and sources</h2>
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <TrendPanel />
-          <div className="flex flex-col gap-5 xl:col-span-4">
-            <GeoSnapshot />
-            <GlobalContext />
-          </div>
-
           <Panel
             id="monitoring"
             title="Where the numbers come from"
