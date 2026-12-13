@@ -15,3 +15,4 @@ Status: Phase 0 (foundation documentation) is complete. The application shell an
 - [docs/ai-providers.md](docs/ai-providers.md): AI provider interface and evidence-based answering
 - [docs/roadmap.md](docs/roadmap.md): phases, gates, open questions
 - [docs/decisions.md](docs/decisions.md): architecture decision log
+- [docs/claude-code-environment.md](docs/claude-code-environment.md): Claude Code skills, plugins and connectors for this repo
