@@ -77,3 +77,31 @@ badge, legend and filter, and the dashboard opens by counting them. Honesty abou
 - Colour is never the only carrier of meaning: glyph shape, line style and text labels go with it.
 - Breakpoints: phone below 640, tablet 640 to 1023, desktop 1024 and up, wide 1440 and up. Tested at 360,
   820 and 1440.
+
+## 7. Sachet addendum (Prompt 2, 13 Dec 2026)
+
+Sachet reuses everything above. It adds two things, built under the person's standing instruction to keep
+going without stopping for approval (recorded in STATE.md); change them here first if they are not right.
+
+**Risk scale.** Five levels, never averaged, each a four-bar glyph plus words (`RiskBadge`). The bar count
+carries the level, so the scale reads in greyscale and for colour-blind readers.
+
+| Level | Label | Glyph | Light | Dark |
+| --- | --- | --- | --- | --- |
+| `insufficient_data` | Insufficient data | dashed empty frame | `#6b787d` | `#8a989d` |
+| `low` | Low concern (never "safe") | 1 bar | `#2b7a68` | `#6cc2ad` |
+| `moderate` | Moderate concern | 2 bars | `#8a6a00` | `#d9b23f` |
+| `high` | High concern | 3 bars | `#b5521b` | `#ee8a5f` |
+| `critical` | Critical concern | 4 bars | `#a3201b` | `#f08b82` |
+
+There is no "normal" or "safe" state. Insufficient data is visibly different from low concern.
+
+**DEMO marking.** Fictional records reuse the amber "not real" treatment of sample data: `DemoBadge`
+(flask icon + DEMO), `DemoNote` (hatched band with `DEMO DATA — NOT A VERIFIED REAL-WORLD INCIDENT`) and
+`AlertDemoNotice` ("DEMONSTRATION – not an official warning. No messages were sent."), which is required on
+every alert surface.
+
+**Other Sachet components** (`src/components/sachet/`): `StatusIndicator` (feed state: healthy, degraded,
+stale, unavailable, not checked yet; icon + words), `VerificationBadge` (unverified, under review, verified,
+rejected, duplicate) and `Timestamp` (Nepal Time with the UTC value on hover, always with a label such as
+Valid, Issued, Reported or Retrieved).

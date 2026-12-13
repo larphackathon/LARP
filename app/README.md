@@ -1,4 +1,9 @@
-# Climate Intelligence Platform: app
+# Sachet: app
+
+**Sachet** is a Nepal hazard intelligence and early-warning prototype (see `../STATE.md` and
+`../docs/sachet/`). Its pages are the main navigation: Dashboard (`/`), Hazard map (`/map`), Incidents,
+Alert centre (demo only) and About and sources. The earlier climate pages stay under "Climate context"
+(the command center moved from `/` to `/climate`).
 
 The Next.js application for the platform described in `../CLAUDE.md` and `../docs/`. It holds the application
 shell and design system (Prompt 02), the climate data engine (Prompt 03), the command center and analytics
@@ -7,10 +12,12 @@ shell and design system (Prompt 02), the climate data engine (Prompt 03), the co
 
 ## Run it
 
-Needs Node.js 22 or later.
+Needs Node.js 22.18 or later (the database scripts run TypeScript directly).
 
 ```bash
 npm install
+npm run db:migrate # optional: create the tables (PGlite in .data/pglite, or DATABASE_URL)
+npm run db:seed    # optional: load Nepal's areas, data sources and the labelled DEMO records
 npm run dev        # http://localhost:3000
 npm run build      # production build
 npm run lint
@@ -24,6 +31,42 @@ keys (each keeps its source a labelled placeholder while empty) and `DISABLED_SO
 `.env.local`; never commit real keys. The server must be able to reach the provider hosts listed in
 `docs/implementation-report.md`.
 
+## Database
+
+Postgres through Drizzle ORM (decision 027). With no `DATABASE_URL` the app uses **PGlite**, an embedded
+Postgres in `app/.data/pglite` (git-ignored); on first use it applies the migrations and, when empty, loads the
+seed, so `npm run dev` works on a fresh clone with no install. On a serverless host without `DATABASE_URL` it
+runs in memory. With `DATABASE_URL` (Supabase or any Postgres) nothing is changed automatically: run
+`npm run db:migrate` and then `npm run db:seed` against it.
+
+- Schema: `src/server/db/schema.ts` (16 tables, ARCHITECTURE §6). Migrations: `src/server/db/migrations/`,
+  generated with `npm run db:generate -- --name <change>`. Changes are additive only.
+- Seed: `src/server/db/seed-data.ts`. Insert-only and repeatable: it never updates or deletes a row.
+  - Real reference data: Nepal's 7 provinces and 77 districts (boundaries from `nepal-geojson`, MIT, simplified)
+    and 9 data-source rows (Open-Meteo forecast, air quality, flood; NASA FIRMS, OpenAQ, BIPAD and DHM as
+    placeholders; the boundary file; the demo source).
+  - Fictional DEMO data, every row `is_demo` and labelled `DEMO DATA — NOT A VERIFIED REAL-WORLD INCIDENT`: 7 demo
+    users (one per role, no contact details), a verified wildlife report with its verification record, an
+    unverified flood report, a wildlife-context example, illustrative temperature, PM2.5 and rain-forecast values,
+    one example risk assessment and one draft advisory alert. Chitwan District is the worked example.
+
+### Sachet API (read-only in this stage)
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/sachet/summary` | Dashboard summary: coverage, incident and alert counts, latest assessments and evidence |
+| `GET /api/sachet/areas?level=&parent=&q=&format=json\|geojson` | Provinces and districts; `geojson` adds boundaries |
+| `GET /api/sachet/areas/:id` | One area with boundary, parent and child count |
+| `GET /api/sachet/incidents?area=&type=&status=&limit=` | Verified, historical and labelled demo incidents; locations rounded to ~100 m |
+| `GET /api/sachet/incidents/:id` | One incident with its latest verification decision |
+| `GET /api/sachet/alerts?state=&limit=` and `/:id` | Demo alerts with targets and evidence links |
+| `GET /api/sachet/evidence?area=&hazard=&kind=&limit=` | Stored observations and forecasts, each with its provenance record and a stale flag |
+| `GET /api/sachet/assessments?area=&limit=` | Stored risk assessments |
+| `GET /api/sachet/sources` | Data sources with connection and feed state |
+| `GET /api/health` | Now also reports `database` (status, driver, latency) |
+
+Bad input returns 400 with the failing fields, an unknown id 404, and a database failure 503 with a plain message.
+
 ## Where things are
 
 | Path | What |
@@ -36,7 +79,11 @@ keys (each keeps its source a labelled placeholder while empty) and `DISABLED_SO
 | `src/config/map-layers.ts` | Map layer registry (sources, kinds, licences, tile templates) |
 | `src/ai/` | Assistant: `AIProvider` types, `gemini/` provider, tools allowlist, orchestrator, prompts, conversations |
 | `src/config/ai.ts` | Model id and assistant limits |
-| `src/app/api/` | Route handlers: observations, conditions, geocode, sources, health, indicators |
+| `src/app/api/` | Route handlers: observations, conditions, geocode, sources, health, indicators; `sachet/*` for Sachet |
+| `src/server/db/` | Sachet database: schema, connection (PGlite or Postgres), migrations, seed |
+| `src/services/sachet/` | Sachet read services (areas, incidents, alerts, evidence, assessments, sources) |
+| `src/components/sachet/` | Risk badge, DEMO marking, status and verification badges, timestamps |
+| `src/core/sachet.ts` | Sachet's fixed wording (DEMO labels, level meanings) |
 | `test/` | Vitest suites and `fixtures/` (real responses recorded on 13 Dec 2026) |
 | `src/components/shell/` | Sidebar, header, drawer, search, notices, theme |
 | `src/components/ui/` | Reusable components; see `docs/design-system.md` and `/design-system` |
