@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { getIndicator } from "@/core/indicators";
 import type { ProvenanceRecord } from "@/core/provenance";
 import { getSource } from "@/core/sources";
-import { ANALYTICS_DATASETS, RESOLUTION_TO_AGGREGATE, type AnalysisResolution, type AnalyticsDataset } from "@/config/analytics";
+import { ANALYTICS_DATASETS, RESOLUTION_TO_AGGREGATE, type AnalysisResolution } from "@/config/analytics";
 import { CATEGORICAL, ChartLegend, type LegendItem } from "@/components/charts/chart-kit";
 import { YearMonthHeatmap } from "@/components/charts/heatmap";
 import { HistogramChart } from "@/components/charts/histogram-chart";

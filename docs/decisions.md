@@ -4,6 +4,9 @@ Add new decisions at the top. Each entry records the decision, why it was made, 
 
 | # | Date | Decision | Why | Rejected |
 | --- | --- | --- | --- | --- |
+| 019 | 2026-12-13 | Insights are statistical detections from fixed, versioned rules (rank in record, change outside recent range, 30-day window rank); no AI and no causal wording | Reproducible, auditable, and honest about what a number can show | Narrative or AI-written insights; thresholds tuned to produce more alerts |
+| 018 | 2026-12-13 | "Significant" only with a named test: OLS trend with an autocorrelation-adjusted effective sample size (Santer et al. 2000); Pearson r with a t-test | Climate series are autocorrelated, so a plain OLS p-value overstates confidence | Plain OLS p-values; trend arrows without a test |
+| 017 | 2026-12-13 | Monthly inputs need all months to make an annual or seasonal value; daily inputs keep the 80% rule | A year missing November and December of a seasonal variable (CO₂) is biased, not just noisier | One 80% rule for every resolution |
 | 016 | 2026-12-13 | A source may substitute for another only through a reviewed `FALLBACKS` rule, and the record names what it replaced | Requirement to provide fallbacks without merging unlike measurements | Automatic fallback to any source that has the indicator |
 | 015 | 2026-12-13 | Client data fetching uses a small `useApi` hook for now; TanStack Query is deferred | The package budget for this stage was three (Zod, Vitest used two); no cross-component cache is needed yet | Adding TanStack Query now |
 | 014 | 2026-12-13 | Our World in Data via `csvType=full` only | The filtered export relabels old values with the newest year | Filtered export with per-country query |

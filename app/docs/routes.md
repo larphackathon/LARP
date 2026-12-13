@@ -5,21 +5,21 @@ headings read that file, so a new module needs one entry there and one `src/app/
 
 | Route | Page | Group | Full functionality in | What works now |
 | --- | --- | --- | --- | --- |
-| `/` | Dashboard | Monitor | Phase 3 | Place search and range; evidence ledger counting real values; current conditions (Open-Meteo, CAMS air quality); reanalysis trend chart; global context (GISTEMP, Mauna Loa CO₂); runtime source status; empty states for observations (no key), developments (undecided) and AI |
-| `/overview` | Global overview | Monitor | Phase 3 | GISTEMP annual anomaly and Mauna Loa CO₂ charts; country comparison from OWID (ISO3 codes); indicator coverage table |
+| `/` | Command center | Monitor | Phase 4 | Shared filters (countries, category, provider, availability); four family sections (atmospheric, climate change, environmental, energy) each with a metric table (latest value, kind, period, comparison, tested trend, sparkline, coverage, source, retrieval, expandable methods); GISTEMP annual anomaly, Mauna Loa CO₂ with moving average and trend, country emissions and energy lines; reanalysis trend for the place |
+| `/overview` | Geographic comparison | Monitor | Phase 4 | Country ranking within one shared year; side-by-side table of every country indicator; trend lines since 1990; cross-country scatter with Pearson r and caveats; two places side by side; indicator coverage table |
 | `/geographic` | Geographic intelligence | Monitor | Phase 3 | Place-name search and coordinate entry; map placeholder (library undecided); planned layers |
 | `/explorer` | Data explorer | Analyse | Phase 2 | Search (kept in `?q=`), category, kind and source filters over the indicator catalogue; detail dialog |
-| `/analytics` | Climate analytics | Analyse | Phase 3 | Indicator, comparison and period controls feeding an empty chart; sample chart grammar; analysis rules |
+| `/analytics` | Historical analytics | Analyse | Phase 4 | Dataset, resolution (daily, monthly, seasonal, annual), period, moving-average window and baseline controls; zoomable chart with trend; statistics, period-over-period comparisons, seasonal cycle and decomposition, year-by-month heatmap, distribution, country correlation (levels and first differences); Source and methodology panel with the records |
 | `/assistant` | AI assistant | Interpret | Phase 4 | Disabled composer with the reason shown; how answers will be grounded |
-| `/insights` | Solutions and insights | Interpret | Phase 7 | Empty state; module roadmap from the approved catalogue |
+| `/insights` | Climate insights | Interpret | Phase 4 | Statistical detections from four versioned rules, each with what, where, when, measurement, comparison, source, why and limits; every rule's outcome including rules that could not run |
 | `/methodology` | Methodology and sources | Reference | Phase 1 | Data-handling rules, the six kind labels, every source with access, limits, licence and terms link (`#source-<id>` anchors) |
 | `/design-system` | Design system | Reference | Phase 1 | Tokens, type scale and every shared component with live states |
 | any other path | 404 | none | n/a | Lists every registered page |
 
-Shared state: the selected place and time range live in `WorkspaceProvider`
+Shared state: the selected place, time range and filters (`cip.filters.v1` in sessionStorage) live in `WorkspaceProvider`
 (`src/components/workspace/workspace-context.tsx`) and are kept while you move between pages in one visit.
 
-## API routes (Prompt 03)
+## API routes (Prompts 03 and 04)
 
 | Route | What |
 | --- | --- |
@@ -29,5 +29,11 @@ Shared state: the selected place and time range live in `WorkspaceProvider`
 | `/api/sources` | Source registry with runtime health |
 | `/api/health` | Runtime status; `?probe=1` sends one small real request per source |
 | `/api/indicators` | Indicator catalogue |
+| `/api/analysis` | One indicator with analysis and an AI-ready summary |
+| `/api/overview` | Command center data by family |
+| `/api/compare` | Country ranking for one OWID indicator |
+| `/api/cross-section` | Two OWID indicators across countries, with Pearson r |
+| `/api/entities` | Country list |
+| `/api/insights` | Insight rules and their outcomes |
 
 Details: `../../docs/data-engine.md`.

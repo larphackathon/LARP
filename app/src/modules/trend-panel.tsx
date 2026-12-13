@@ -15,10 +15,6 @@ import { countKinds, useLedgerReport } from "./evidence-ledger";
 
 const TREND_INDICATORS = ["temperature_2m", "precipitation_sum"] as const;
 
-function ymd(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
-
 /** Turns the workspace range into dates and an aggregation for a daily point series. */
 export function rangeToQuery(r: DateRange, now = new Date()): { from: string; to: string; aggregate: "none" | "monthly"; note?: string } {
   const q = rangeFor(r, "point", now);
