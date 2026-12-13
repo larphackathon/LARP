@@ -14,6 +14,7 @@ import {
   MapPinned,
   MessageSquareText,
   SwatchBook,
+  Sprout,
 } from "lucide-react";
 
 /**
@@ -54,15 +55,23 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         href: "/map",
         label: "Hazard map",
-        description: "Nepal's provinces and districts, ready for hazard layers, place checks and route checks.",
+        description: "Hazard layers for all of Nepal, a place check that explains every level, and a manual route check. Estimates, never official warnings.",
         icon: MapIcon,
-        keywords: ["map", "districts", "provinces", "nepal", "route", "place"],
+        keywords: ["map", "districts", "provinces", "nepal", "route", "place", "check", "layers", "legend"],
+        phase: 4,
+      },
+      {
+        href: "/field",
+        label: "Field safety",
+        description: "For farmers and outdoor workers: what is known about rain, rivers, landslides, wildlife and air for an area, in plain words.",
+        icon: Sprout,
+        keywords: ["field", "farm", "farmer", "outdoor", "work", "safety", "mobile", "agriculture"],
         phase: 4,
       },
       {
         href: "/incidents",
         label: "Incidents",
-        description: "Historical, reported and verified incidents, each labelled with where it came from and whether anyone checked it.",
+        description: "A timeline of incidents, forecasts and assessments, each labelled with where it came from, which date it shows and whether anyone checked it.",
         icon: ScrollText,
         keywords: ["incidents", "reports", "wildlife", "flood", "timeline", "verified"],
         phase: 2,

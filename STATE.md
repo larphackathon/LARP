@@ -322,22 +322,10 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
   page uses the same call with the device point; incidents timeline uses `/api/sachet/incidents`; the
   assistant gets read-only tools over `assessPlace(store:false)`, `listIncidents`, `listSources`.
 
-## Prompt UX Redesign (partial, 13 Dec 2026, branch `claude/project-thread-0paxl6`)
+## Prompt UX Redesign (not started; superseded)
 
-Started at 16:32 local, after the 16:30 feature freeze, so scope was cut to the single highest-impact screen. UI only:
-no API, data model or risk-method change.
-
-Done:
-- **Area assessment on the hazard map** (`app/src/modules/sachet/area-assessment.tsx`): picking a district now calls the
-  existing `GET /api/sachet/assess?area=` and shows the overall picture, then one card per hazard with its level badge,
-  reason, a "Why this level?" disclosure (evidence with kind and source, missing inputs, confidence, limitations),
-  assessed and valid-until times, and a DEMO tag where it applies. Insufficient data is never shown as low.
-- **Dashboard copy**: removed "added in the next stage" text now that the risk engine is merged, and added an
-  "Assess a district" link to the map.
-
-Not done (documented, not stubbed): navigation IA rename and role-based hiding; mobile bottom tabs; map layer toggles,
-legend, search and geolocate; Field Safety page; incident review split view; multi-step alert creation wizard; Data
-Health page beyond `/about#sources`; route assessment (no routing service exists, so it stays "Not implemented");
-`docs/UI_STYLE_GUIDE.md`, `NAVIGATION.md`, `COMPONENTS.md`; new screenshots; Axe/Lighthouse audit.
-
-Checks: typecheck, lint, 219/219 tests and `npm run build` pass. Not checked in a browser yet.
+Requested at 16:32 local, after the 16:30 feature freeze. A per-hazard area panel for the map was drafted on branch
+`claude/project-thread-0paxl6`, but Sachet Prompt 4 (#12) then shipped its own place check, route check and field
+safety screens, so that draft was dropped in favour of main. The rest of the redesign prompt is not done: navigation
+IA rename and role-based hiding, mobile bottom tabs, incident review split view, multi-step alert wizard, a dedicated
+Data Health page, `docs/UI_STYLE_GUIDE.md`, `NAVIGATION.md`, `COMPONENTS.md`, new screenshots and an Axe/Lighthouse audit.
