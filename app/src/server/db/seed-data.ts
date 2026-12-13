@@ -101,6 +101,7 @@ export function buildAreas(): AreaSeed[] {
 export const areaId = (level: "country" | "province" | "district", name: string) => stableUuid(`area:${areaSlug(level, name)}`);
 export const CHITWAN = areaId("district", "Chitwan");
 export const KATHMANDU = areaId("district", "Kathmandu");
+export const BAGMATI = areaId("province", "Bagmati");
 
 const OPEN_METEO = "Weather data by Open-Meteo.com (CC BY 4.0)";
 export const DATA_SOURCES = [
@@ -121,6 +122,8 @@ export const ROLES_SEED = [
   { key: "verifier", displayName: "Demo Verifier · Chitwan", role: "verifier", tier: null, scopes: [CHITWAN] },
   { key: "author", displayName: "Demo Alert Author · Chitwan", role: "author", tier: null, scopes: [CHITWAN] },
   { key: "approver", displayName: "Demo Approver · Chitwan", role: "approver", tier: "watch", scopes: [CHITWAN] },
+  // Prompt 5: the only account that may approve the `warning` tier. A province scope covers the districts inside it.
+  { key: "approver-senior", displayName: "Demo Senior Approver · Bagmati Province", role: "approver", tier: "warning", scopes: [BAGMATI] },
   { key: "operator", displayName: "Demo Operator", role: "operator", tier: null, scopes: [] as string[] },
   { key: "admin", displayName: "Demo Admin", role: "admin", tier: null, scopes: [] as string[] },
 ] as const;

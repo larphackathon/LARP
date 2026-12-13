@@ -15,6 +15,13 @@
       "when": 1797157049389,
       "tag": "0001_assessment_point",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797157933332,
+      "tag": "0002_alert_governance",
+      "breakpoints": true
     }
   ]
 }
