@@ -50,11 +50,11 @@ export interface IncidentQuery {
   limit: number;
 }
 
-function publicIncidentFilter() {
+export function publicIncidentFilter() {
   return or(inArray(t.incidents.verificationStatus, ["verified"]), inArray(t.incidents.origin, ["historical_dataset", "curated"]), eq(t.incidents.isDemo, true));
 }
 
-async function incidentViews(rows: (typeof t.incidents.$inferSelect)[]): Promise<IncidentView[]> {
+export async function incidentViews(rows: (typeof t.incidents.$inferSelect)[]): Promise<IncidentView[]> {
   if (!rows.length) return [];
   const db = await getDb();
   const names = await areaNames();
