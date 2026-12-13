@@ -1,7 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   Bell,
   BookOpenText,
+  LogIn,
+  MessageSquareWarning,
   Info,
   LayoutDashboard,
   Map as MapIcon,
@@ -73,6 +76,30 @@ export const NAV_GROUPS: NavGroup[] = [
         description: "Demonstration alerts with approval, expiry and all-clear. Nothing is ever sent.",
         icon: Bell,
         keywords: ["alerts", "warnings", "advisory", "watch", "demo"],
+        phase: 5,
+      },
+      {
+        href: "/report",
+        label: "Report a hazard",
+        description: "Tell Sachet what you saw. Reports stay unverified until a verifier checks them, and no contact details are collected.",
+        icon: MessageSquareWarning,
+        keywords: ["report", "submit", "community", "wildlife", "flood", "fire"],
+        phase: 5,
+      },
+      {
+        href: "/ops",
+        label: "Operations",
+        description: "Feed health, ingestion heartbeat and the audit trail, for demo operators and admins.",
+        icon: Activity,
+        keywords: ["health", "heartbeat", "feeds", "audit", "operator", "status"],
+        phase: 5,
+      },
+      {
+        href: "/login",
+        label: "Demo sign-in",
+        description: "Sign in as one of the fictional demo accounts to try the verification and alert workflow.",
+        icon: LogIn,
+        keywords: ["sign in", "login", "account", "role", "demo"],
         phase: 5,
       },
       {

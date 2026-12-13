@@ -26,7 +26,7 @@ function req(path: string, init: { method?: string; body?: unknown; as?: string;
   if (init.body !== undefined) headers["content-type"] = "application/json";
   return new Request(`http://localhost${path}`, { method: init.method ?? (init.body !== undefined ? "POST" : "GET"), headers, body: init.body !== undefined ? JSON.stringify(init.body) : undefined });
 }
-const ctx = (params: Record<string, string>) => ({ params: Promise.resolve(params) });
+const ctx = <P extends Record<string, string>>(params: P) => ({ params: Promise.resolve(params) });
 
 async function signIn(key: string) {
   const { POST } = await import("@/app/api/sachet/session/route");

@@ -44,7 +44,8 @@ type Settled<T> = { key: string; ok: true; data: T } | { key: string; ok: false;
  * Pass null to skip. Aborts on change, exposes retry. Kept small on purpose; TanStack Query can
  * replace it when caching across components is needed (architecture.md).
  */
-export function useApi<T>(url: string | null): ApiState<T> & { retry: () => void } {
+export function useApi<T>(url: string | null, opts: { fresh?: boolean } = {}): ApiState<T> & { retry: () => void } {
+  const fresh = Boolean(opts.fresh);
   const [nonce, setNonce] = useState(0);
   const [settled, setSettled] = useState<Settled<T> | null>(null);
   const [last, setLast] = useState<T | null>(null);
@@ -54,7 +55,8 @@ export function useApi<T>(url: string | null): ApiState<T> & { retry: () => void
   useEffect(() => {
     if (!url || !key) return;
     let cancelled = false;
-    getJson<T>(url, nonce > 0).then((o) => {
+    // fresh: answers depend on who is signed in (Sachet governance pages), so never reuse a shared response
+    getJson<T>(url, fresh || nonce > 0).then((o) => {
       if (cancelled) return;
       if (o.ok) {
         setSettled({ key, ok: true, data: o.data });
@@ -64,7 +66,7 @@ export function useApi<T>(url: string | null): ApiState<T> & { retry: () => void
     return () => {
       cancelled = true;
     };
-  }, [url, key, nonce]);
+  }, [url, key, nonce, fresh]);
 
   if (!key) return { status: "idle", data: null, error: null, retry };
   if (!settled || settled.key !== key) return { status: "loading", data: last, error: null, retry };
