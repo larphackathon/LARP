@@ -192,7 +192,8 @@ describe("/api/sachet/timeline", () => {
   it("places incidents at their event date and labels report-only dates", async () => {
     const { GET } = await import("@/app/api/sachet/timeline/route");
     const b = await (await GET(req(`/api/sachet/timeline?family=incident&area=${CHITWAN}`))).json();
-    expect(b.counts.incident).toBe(3);
+    // Three demo incidents plus the Chitwan row from the wildlife compilation (district status, no event date).
+    expect(b.counts.incident).toBe(4);
     const elephant = b.items.find((i: { title: string }) => i.title.includes("elephant"));
     expect(elephant).toMatchObject({ atLabel: "Event date", at: "2026-12-11T17:30:00.000Z", secondary: { label: "Reported" }, verification: "Verified", isDemo: true, demoLabel: DEMO_RECORD_LABEL });
     const flood = b.items.find((i: { title: string }) => i.title.includes("water"));
@@ -277,7 +278,8 @@ describe("assistant Sachet tools", () => {
     const route = await executeTool("sachet_route_exposure", { coordinates: CHITWAN_ROUTE });
     expect((route.output!.data as { overall: { status: string } }).overall.status).toBe("exposure_identified");
     const inc = await executeTool("sachet_list_incidents", { areaId: CHITWAN });
-    expect((inc.output!.data as { incidents: { isDemo: boolean }[] }).incidents.every((i) => i.isDemo)).toBe(true);
+    const rows = (inc.output!.data as { incidents: { isDemo: boolean; verificationStatus: string }[] }).incidents;
+    expect(rows.filter((i) => !i.isDemo).every((i) => i.verificationStatus === "unverified")).toBe(true);
     expect((await executeTool("sachet_assess_place", { lat: 27.6 })).error?.code).toBe("invalid_arguments");
     expect((await executeTool("sachet_feed_health", {})).ok).toBe(true);
     expect((await executeTool("sachet_timeline", { family: "incident" })).ok).toBe(true);

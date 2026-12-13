@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import type { Db } from "./connect.ts";
 import * as t from "./schema.ts";
 import { stableUuid } from "./ids.ts";
+import { WILDLIFE_RECORDS, WILDLIFE_SOURCE_ID } from "./seed-wildlife.ts";
 import { ALERT, DATA_SOURCES, EVIDENCE, INCIDENTS, RISK_ASSESSMENT, ROLES_SEED, VERIFICATION, buildAreas, userId } from "./seed-data.ts";
 
 export interface SeedResult {
@@ -47,6 +48,16 @@ export async function seedDatabase(db: Db): Promise<SeedResult> {
     await db
       .insert(t.incidents)
       .values(INCIDENTS.map(({ reporterKey, ...i }) => ({ ...i, sourceId: "sachet-demo", reporterId: reporterKey ? userId(reporterKey) : null, isDemo: true })))
+      .onConflictDoNothing()
+      .returning({ id: t.incidents.id }),
+  );
+
+  // District wildlife status from the uploaded compilation: unverified, district-level, no coordinates.
+  count(
+    "incidents_wildlife_compilation",
+    await db
+      .insert(t.incidents)
+      .values(WILDLIFE_RECORDS.map((r) => ({ ...r, sourceId: WILDLIFE_SOURCE_ID, reporterId: null, isDemo: false })))
       .onConflictDoNothing()
       .returning({ id: t.incidents.id }),
   );
