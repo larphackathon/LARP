@@ -11,6 +11,9 @@ answers through read-only data tools (needs `GEMINI_API_KEY`).
 navigation. Stage 2 (database, seed, read API and pages) is in; see [STATE.md](STATE.md) and
 [docs/sachet/](docs/sachet/ARCHITECTURE.md).
 
+> **DEMO MODE — No real emergency messages are sent.** Sachet alerts are simulations, not official warnings.
+> Governance: [docs/sachet/ALERT_GOVERNANCE.md](docs/sachet/ALERT_GOVERNANCE.md).
+
 ## See the demo
 
 ```bash
