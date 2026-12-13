@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { asc, eq } from "drizzle-orm";
 import { DEMO_AUTH_NOTICE, ROLE_LABEL } from "@/core/sachet";
-import { apiError, json } from "@/server/api";
+import { apiError, clientIp, json } from "@/server/api";
 import { getDb } from "@/server/db";
 import * as t from "@/server/db/schema";
 import { sachetAction, sachetRead } from "@/server/sachet-api";
-import { accessCodeMatches, accessCodeMode, clearSessionCookie, loadActor, sessionCookie, SESSION_TTL_S, signSession } from "@/server/session";
+import { accessCodeMatches, accessCodeMode, clearSessionCookie, loadActor, recordSignInFailure, sessionCookie, SESSION_TTL_S, signInLocked, signSession } from "@/server/session";
 import { recordAudit } from "@/services/sachet/audit";
 import { areaNames } from "@/services/sachet/areas";
 
@@ -51,7 +51,10 @@ export const POST = sachetAction(
     const mode = accessCodeMode();
     if (mode === "disabled") return apiError(503, "sign_in_disabled", "Demo sign-in is switched off: DEMO_ACCESS_CODE is not set on this server.");
     const db = await getDb();
+    const ip = clientIp(req);
+    if (signInLocked(ip)) return apiError(429, "too_many_failures", "Too many wrong access codes from this address. Wait 10 minutes and try again.");
     if (!accessCodeMatches(body.accessCode)) {
+      recordSignInFailure(ip);
       await recordAudit(db, { ...ctx, actor: null }, { action: "session.sign_in_failed", entity: "session", outcome: "denied", detail: { reason: "access_code" } });
       return apiError(401, "invalid_access_code", "The demo access code is not correct.");
     }
@@ -65,7 +68,6 @@ export const POST = sachetAction(
     res.headers.append("Set-Cookie", sessionCookie(token, req));
     return res;
   },
-  { limit: "login" },
 );
 
 export const DELETE = sachetAction(null, async ({ ctx, req }) => {

@@ -180,6 +180,10 @@ describe("demo sign-in", () => {
       expect((await POST(req("/api/sachet/session", { body: { userId: userId("author"), accessCode: "local-test-code-not-a-secret" } }))).status).toBe(200);
       const cross = await POST(req("/api/sachet/session", { body: { userId: userId("author"), accessCode: "local-test-code-not-a-secret" }, headers: { origin: "https://evil.example" } }));
       expect(cross.status).toBe(403);
+      // Guessing: after 5 wrong codes from one address, even the right code is refused for 10 minutes
+      const from = (accessCode: string) => POST(req("/api/sachet/session", { body: { userId: userId("author"), accessCode }, headers: { "x-forwarded-for": "10.250.0.9" } }));
+      for (let i = 0; i < 5; i++) expect((await from(`guess-${i}`)).status).toBe(401);
+      expect((await from("local-test-code-not-a-secret")).status).toBe(429);
     } finally {
       delete process.env.DEMO_ACCESS_CODE;
       resetServerEnv();

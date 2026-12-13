@@ -61,11 +61,12 @@ export function AlertDetailView({ id, onChanged, onReplace }: { id: string; onCh
         text: sim ? `${sim.deliveries.map((x) => x.note).filter((v, i, arr) => arr.indexOf(v) === i).join(" ")} Alert is now ${ALERT_STATE_LABEL[sim.alertState] ?? sim.alertState}.` : `Done: ${ACTION_LABEL[action]}.`,
       });
       setReason("");
+      r.retry();
       onChanged();
     } else setOutcome({ ok: false, text: res.error ?? "The action was refused.", issues: res.issues });
   }
 
-  if (editing) return <AlertForm editing={{ id, content: d.content }} onDone={() => { setEditing(false); onChanged(); }} />;
+  if (editing) return <AlertForm editing={{ id, content: d.content }} onDone={() => { setEditing(false); r.retry(); onChanged(); }} />;
 
   const allowed = d.allowed;
   const anyAction = Object.entries(allowed).some(([k, v]) => v && k !== "replace" && k !== "edit");

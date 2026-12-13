@@ -20,6 +20,8 @@ export function SessionBar({ session, className }: { session: ReturnType<typeof 
         <UserRound className="size-4 shrink-0 text-ink-3" aria-hidden="true" />
         {session.status === "loading" && !session.data ? (
           "Checking sign-in…"
+        ) : session.status === "error" ? (
+          <span>Sign-in status could not be checked: {session.error}</span>
         ) : a ? (
           <>
             <span>

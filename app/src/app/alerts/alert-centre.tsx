@@ -116,7 +116,7 @@ export function AlertCentre() {
             <AlertDetailView
               key={`${selected}-${version}`}
               id={selected}
-              onChanged={refresh}
+              onChanged={list.retry}
               onReplace={(supersedesId) => setCreating({ supersedesId })}
             />
           ) : (

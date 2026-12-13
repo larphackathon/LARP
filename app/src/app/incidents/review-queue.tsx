@@ -32,6 +32,7 @@ export function ReviewQueue() {
   const q = useApi<ReportsResponse>(canReview ? `/api/sachet/reports?limit=100${status ? `&status=${status}` : ""}` : null, { fresh: true });
   const [selected, setSelected] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (!session.data || !canReview) {
     return (
@@ -64,7 +65,7 @@ export function ReviewQueue() {
             <ul className="flex flex-col gap-2">
               {q.data.reports.map((r) => (
                 <li key={r.id}>
-                  <button type="button" aria-pressed={selected === r.id} onClick={() => setSelected(r.id)} className={cn("w-full rounded-control border p-3 text-left", selected === r.id ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-surface-2")}>
+                  <button type="button" aria-pressed={selected === r.id} onClick={() => { setSelected(r.id); setNotice(null); }} className={cn("w-full rounded-control border p-3 text-left", selected === r.id ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-surface-2")}>
                     <span className="flex flex-wrap items-center gap-2">
                       <VerificationBadge status={r.verificationStatus} />
                       <span className="font-mono text-micro text-ink-2">{REPORT_CATEGORY_LABEL[r.type] ?? r.type}</span>
@@ -83,7 +84,18 @@ export function ReviewQueue() {
         </div>
         <div className="min-w-0">
           {selected ? (
-            <ReportReview key={`${selected}-${version}`} id={selected} onDecided={() => { q.retry(); setVersion((v) => v + 1); }} />
+            <>
+              {notice && <p role="status" className="mb-2 rounded-control border border-line bg-surface-2 p-2 text-small text-ink">{notice}</p>}
+              <ReportReview
+                key={`${selected}-${version}`}
+                id={selected}
+                onDecided={(text) => {
+                  setNotice(text);
+                  q.retry();
+                  setVersion((v) => v + 1);
+                }}
+              />
+            </>
           ) : (
             <EmptyState title="Choose a report" icon={ShieldQuestion}>See the claim, location and uncertainty, possible duplicates, nearby history, weather context and the decision history.</EmptyState>
           )}
@@ -93,7 +105,7 @@ export function ReviewQueue() {
   );
 }
 
-function ReportReview({ id, onDecided }: { id: string; onDecided: () => void }) {
+function ReportReview({ id, onDecided }: { id: string; onDecided: (text: string) => void }) {
   const r = useApi<ReportDetail>(`/api/sachet/reports/${id}`, { fresh: true });
   const [decision, setDecision] = useState("");
   const [reason, setReason] = useState("");
@@ -116,8 +128,8 @@ function ReportReview({ id, onDecided }: { id: string; onDecided: () => void }) 
       evidenceRefs: refs.split("\n").map((s) => s.trim()).filter(Boolean),
     });
     setBusy(false);
-    setMsg(res.ok ? { ok: true, text: "Decision recorded." } : { ok: false, text: [res.error, ...res.issues.map((i) => i.message)].filter(Boolean).join(" ") });
-    if (res.ok) onDecided();
+    if (res.ok) onDecided(`Decision recorded: ${VERIFICATION_LABEL[decision] ?? decision}.`);
+    else setMsg({ ok: false, text: [res.error, ...res.issues.map((i) => i.message)].filter(Boolean).join(" ") });
   }
 
   return (

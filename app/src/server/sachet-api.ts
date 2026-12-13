@@ -76,7 +76,7 @@ export function errorResponse(e: unknown, where: string): Response {
 export function sachetAction<T extends z.ZodType>(
   schema: T | null,
   handler: (a: ActionArgs<z.infer<T>>) => Promise<Response>,
-  opts: { limit?: "action" | "report" | "login" } = {},
+  opts: { limit?: "action" | "report" } = {},
 ) {
   return async (req: Request, routeCtx?: RouteCtx) => {
     if (rateLimited(req, opts.limit ?? "action")) return tooMany();

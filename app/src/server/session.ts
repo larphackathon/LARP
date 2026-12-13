@@ -145,3 +145,26 @@ export async function getActor(req: Request): Promise<Actor | null> {
   if (!/^[0-9a-f-]{36}$/i.test(p.uid)) return null;
   return loadActor(p.uid);
 }
+
+// ---------- access-code guessing ----------
+
+const FAIL_WINDOW_MS = 10 * 60_000;
+const MAX_FAILURES = 5;
+const failures = new Map<string, number[]>();
+
+/**
+ * After 5 wrong access codes from one address in 10 minutes, every sign-in from it is refused (even with the
+ * right code) until the window passes. Successful sign-ins are not counted, so a presenter switching between
+ * demo roles is not locked out. In-process, like the other rate limits.
+ */
+export function signInLocked(key: string, now = Date.now()): boolean {
+  const recent = (failures.get(key) ?? []).filter((t) => now - t < FAIL_WINDOW_MS);
+  if (recent.length) failures.set(key, recent);
+  else failures.delete(key);
+  return recent.length >= MAX_FAILURES;
+}
+
+export function recordSignInFailure(key: string, now = Date.now()): void {
+  if (failures.size > 10_000) failures.clear();
+  failures.set(key, [...(failures.get(key) ?? []), now]);
+}
