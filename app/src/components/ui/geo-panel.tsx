@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { MapPin } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
+import type { Place } from "@/lib/api-types";
 import { useWorkspace, type WorkspaceLocation } from "@/components/workspace/workspace-context";
 import { Button } from "./button";
 import { Label, TextInput } from "./controls";
@@ -37,10 +38,7 @@ export function GeoSummary({ location }: { location: WorkspaceLocation | null })
 
 const EXAMPLE: WorkspaceLocation = { name: "Kathmandu", lat: 27.7017, lon: 85.3206 };
 
-/**
- * Sets the workspace place from typed coordinates. Name search arrives with the geocoding
- * adapter in Phase 3; until then coordinates are validated here and nothing is looked up.
- */
+/** Sets the workspace place from typed coordinates, validated here. */
 export function LocationForm({ onDone }: { onDone?: () => void }) {
   const id = useId();
   const { location, setLocation } = useWorkspace();
@@ -61,7 +59,7 @@ export function LocationForm({ onDone }: { onDone?: () => void }) {
     setErrors(next);
     if (Object.keys(next).length) return;
     setLocation({ name: name.trim(), lat: la, lon: lo });
-    notify({ tone: "success", title: `Place set to ${name.trim()}`, body: "Modules will use it once their data sources are connected." });
+    notify({ tone: "success", title: `Place set to ${name.trim()}`, body: "Modules now load data for these coordinates." });
     onDone?.();
   };
 
@@ -153,5 +151,78 @@ export function LocationForm({ onDone }: { onDone?: () => void }) {
         )}
       </div>
     </form>
+  );
+}
+
+/**
+ * Place-name search through /api/geocode (Open-Meteo Geocoding, GeoNames data). The browser
+ * calls only our server. Choosing a result sets the place, its time zone and country.
+ */
+export function PlaceSearch({ onDone }: { onDone?: () => void }) {
+  const id = useId();
+  const { setLocation } = useWorkspace();
+  const notify = useToast();
+  const [q, setQ] = useState("");
+  const [state, setState] = useState<{ status: "idle" | "loading" | "done" | "error"; places: Place[]; message?: string }>({ status: "idle", places: [] });
+
+  const search = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (q.trim().length < 2) {
+      setState({ status: "error", places: [], message: "Type at least two letters." });
+      return;
+    }
+    setState({ status: "loading", places: [] });
+    try {
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q.trim())}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error?.message ?? "Place search failed.");
+      setState({ status: "done", places: body.places as Place[] });
+    } catch (err) {
+      setState({ status: "error", places: [], message: err instanceof Error ? err.message : "Place search failed." });
+    }
+  };
+
+  const choose = (p: Place) => {
+    const label = [p.name, p.admin1, p.country].filter(Boolean).join(", ");
+    setLocation({ name: label, lat: p.lat, lon: p.lon, timezone: p.timezone, country: p.countryCode });
+    notify({ tone: "success", title: `Place set to ${p.name}`, body: "Modules now load data for this place." });
+    onDone?.();
+  };
+
+  return (
+    <div className="space-y-2">
+      <form onSubmit={search} role="search" className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <Label htmlFor={`${id}-q`}>Search by place name</Label>
+          <TextInput id={`${id}-q`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Pokhara" autoComplete="off" />
+        </div>
+        <Button type="submit" size="sm" variant="secondary" className="self-end" disabled={state.status === "loading"}>
+          <Search className="size-3.5" aria-hidden="true" />
+          {state.status === "loading" ? "Searching" : "Search"}
+        </Button>
+      </form>
+      <div aria-live="polite">
+        {state.status === "error" && <p className="text-small text-danger">{state.message}</p>}
+        {state.status === "done" && state.places.length === 0 && <p className="text-small text-ink-2">No place found with that name.</p>}
+        {state.places.length > 0 && (
+          <ul className="divide-y divide-line rounded-control border border-line">
+            {state.places.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => choose(p)} className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-small hover:bg-surface-2 focus-visible:bg-surface-2">
+                  <span className="text-ink">
+                    {p.name}
+                    <span className="text-ink-3"> {[p.admin1, p.country].filter(Boolean).join(", ")}</span>
+                  </span>
+                  <span className="tabular shrink-0 font-mono text-micro text-ink-3">
+                    {p.lat.toFixed(3)}, {p.lon.toFixed(3)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {state.places.length > 0 && <p className="mt-1 font-mono text-micro text-ink-3">Place search by Open-Meteo.com, location data © GeoNames (CC BY 4.0)</p>}
+      </div>
+    </div>
   );
 }

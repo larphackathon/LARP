@@ -6,7 +6,7 @@ import { useWorkspace, describeRange } from "@/components/workspace/workspace-co
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Dialog } from "@/components/ui/dialog";
-import { LocationForm } from "@/components/ui/geo-panel";
+import { LocationForm, PlaceSearch } from "@/components/ui/geo-panel";
 
 /** The place and time range for the current view. Shared state: every page sees the same values. */
 export function ContextBar() {
@@ -39,8 +39,10 @@ export function ContextBar() {
         open={open}
         onClose={() => setOpen(false)}
         title="Choose a place"
-        description="Type coordinates for now. Search by place name arrives with the geocoding source in Phase 3."
+        description="Search by name, or type coordinates."
       >
+        <PlaceSearch onDone={() => setOpen(false)} />
+        <p className="my-3 border-t border-line pt-3 text-micro text-ink-3">Or enter coordinates</p>
         <LocationForm onDone={() => setOpen(false)} />
       </Dialog>
     </div>
