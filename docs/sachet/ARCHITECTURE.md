@@ -337,3 +337,20 @@ log, and blocked shortcuts (self-approval, unverified report → alert, out-of-s
 - Migration 0001 adds `risk_assessments.lat/lon` (additive).
 - Details: [HAZARD_INTELLIGENCE.md](HAZARD_INTELLIGENCE.md), [RISK_METHODOLOGY.md](RISK_METHODOLOGY.md),
   [DATA_SOURCES.md](DATA_SOURCES.md).
+
+## 11. Implemented in Prompt 4 (13 Dec 2026)
+
+- Pages: `/map` (hazard map with layers, legend, records list, place check with a "Why this level?" panel,
+  manual route check), `/field` (Field Safety, plain language, mobile first), and an incident timeline at the
+  top of `/incidents`. The dashboard gains a geographic situation panel and a source health panel.
+- Services: `services/geo/spatial.ts` (pure route geometry: validation, length, nearest point, precision-aware
+  exposure classes, district runs), `services/sachet/map-features.ts` (pure GeoJSON builders),
+  `services/sachet/map.ts` (incident and evidence queries, district risk layer), `services/sachet/route.ts`,
+  `services/sachet/timeline.ts`, `services/sachet/field.ts`.
+- Endpoints: `GET /api/sachet/map/features`, `GET /api/sachet/map/risk`, `GET /api/sachet/timeline`,
+  `POST /api/sachet/route`, `GET /api/sachet/field`. All inputs are Zod-validated; the browser calls only these.
+- Assistant: six read-only Sachet tools in `ai/tools/sachet.ts` and a Sachet section in the system prompt.
+- Sachet map record types, symbols and labels live in `core/sachet-map.ts` and `modules/sachet/`, not in
+  `config/map-layers.ts`, which stays the climate workspace's raster registry (decision 035).
+- No schema change and no migration. Details: [MAP_AND_GEOSPATIAL.md](MAP_AND_GEOSPATIAL.md),
+  [LOCATION_AND_ROUTE_ASSESSMENT.md](LOCATION_AND_ROUTE_ASSESSMENT.md), [FIELD_SAFETY.md](FIELD_SAFETY.md).

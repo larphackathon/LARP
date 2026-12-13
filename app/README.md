@@ -1,8 +1,8 @@
 # Sachet: app
 
 **Sachet** is a Nepal hazard intelligence and early-warning prototype (see `../STATE.md` and
-`../docs/sachet/`). Its pages are the main navigation: Dashboard (`/`), Hazard map (`/map`), Incidents,
-Alert centre (demo only) and About and sources. The earlier climate pages stay under "Climate context"
+`../docs/sachet/`). Its pages are the main navigation: Dashboard (`/`), Hazard map (`/map`, with the place and
+manual route checks), Field safety (`/field`), Incidents (timeline and list), Alert centre (demo only) and About and sources. The earlier climate pages stay under "Climate context"
 (the command center moved from `/` to `/climate`).
 
 The Next.js application for the platform described in `../CLAUDE.md` and `../docs/`. It holds the application
@@ -66,6 +66,11 @@ runs in memory. With `DATABASE_URL` (Supabase or any Postgres) nothing is change
 | `GET /api/sachet/assess?area=\|lat=&lon=` | Per-hazard assessments for a district or a point in Nepal, with evidence, missing inputs, confidence, expiry and a summary naming the driver |
 | `GET /api/sachet/assessments/:id` | One stored assessment |
 | `POST /api/sachet/ingest` | Bearer `INGEST_SECRET`. Ingests and assesses districts (default Chitwan, Kathmandu); `npm run ingest` calls it on the running server |
+| `GET /api/sachet/map/features?layer=incidents\|evidence&bbox=w,s,e,n&from=&to=&hazard=&status=&limit=` | GeoJSON for the map view: record type, hazard, time and its label, source, verification or freshness, DEMO label; records without coordinates in `unmapped` |
+| `GET /api/sachet/map/risk` | Every district's latest representative-point assessment state: highest current level and drivers, `expired` or `not_assessed` (never "low") |
+| `POST /api/sachet/route` `{coordinates: [[lon,lat],…], bufferKm?}` | Manual route exposure check per hazard (records within or near the buffer with location uncertainty, district assessments, stored inputs and freshness). Read-only; never calls a route safe |
+| `GET /api/sachet/timeline?area=&hazard=&from=&to=&family=&status=&source=&limit=&offset=` | Incidents at their event date, forecasts at issue time, other values at valid time, assessments when made |
+| `GET /api/sachet/field?area=\|lat=&lon=` | Field Safety cards per hazard with guidance from the `safety_actions` library (or the gap). A point is never stored |
 | `GET /api/health` | Now also reports `database` (status, driver, latency) |
 
 Bad input returns 400 with the failing fields, an unknown id 404, and a database failure 503 with a plain message.
@@ -84,7 +89,11 @@ Bad input returns 400 with the failing fields, an unknown id 404, and a database
 | `src/config/ai.ts` | Model id and assistant limits |
 | `src/app/api/` | Route handlers: observations, conditions, geocode, sources, health, indicators; `sachet/*` for Sachet |
 | `src/server/db/` | Sachet database: schema, connection (PGlite or Postgres), migrations, seed |
-| `src/services/sachet/` | Sachet read services (areas, incidents, alerts, evidence, assessments, sources) |
+| `src/services/sachet/` | Sachet services: areas, records, assess, freshness, risk engine; Prompt 4 `map.ts`, `map-features.ts`, `route.ts`, `timeline.ts`, `field.ts` |
+| `src/services/geo/spatial.ts` | Pure route geometry: validation, distance to a line, exposure classes, districts along a route |
+| `src/core/sachet-map.ts` | Map record types, freshness words, route and field wording (no "safe", no "live") |
+| `src/modules/sachet/` | Sachet UI pieces: records, map symbols and legend, place check, route check, dashboard panels |
+| `src/ai/tools/sachet.ts` | Read-only Sachet tools for the assistant |
 | `src/components/sachet/` | Risk badge, DEMO marking, status and verification badges, timestamps |
 | `src/core/sachet.ts` | Sachet's fixed wording (DEMO labels, level meanings) |
 | `test/` | Vitest suites and `fixtures/` (real responses recorded on 13 Dec 2026) |
