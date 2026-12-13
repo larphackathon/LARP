@@ -32,6 +32,7 @@ export interface RouteRecord {
   recordTypeLabel: string;
   category: string;
   verification: string;
+  verificationStatus: string;
   time: { label: string; iso: string };
   /** Rounded public location */
   lat: number;
@@ -172,6 +173,7 @@ export async function assessRoute(input: { coordinates: unknown; bufferKm?: numb
       recordTypeLabel: MAP_RECORD_TYPES[type].label,
       category: i.type,
       verification: VERIFICATION_LABEL[i.verificationStatus] ?? i.verificationStatus,
+      verificationStatus: i.verificationStatus,
       time: { label: when.label, iso: when.iso },
       lat: i.location.lat,
       lon: i.location.lon,

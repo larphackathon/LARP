@@ -12,6 +12,7 @@ import { DemoNote } from "@/components/sachet/demo";
 import { RiskBadge } from "@/components/sachet/risk-badge";
 import { Timestamp } from "@/components/sachet/timestamp";
 import { AlertItem, AssessmentItem, EvidenceItem, IncidentItem } from "@/modules/sachet/records";
+import { GeographicSituation, SourceHealth } from "@/modules/sachet/dashboard-panels";
 
 const LINK = "text-small font-medium text-accent hover:underline";
 
@@ -79,14 +80,14 @@ export function SachetDashboard() {
       {d.demo.records > 0 && (
         <DemoNote className="xl:col-span-12">
           This prototype holds {d.demo.records} fictional records so the workflow can be shown. They are marked DEMO wherever they appear and never describe a real event,
-          measurement or warning. Live hazard data is added in the next stage.
+          measurement or warning. Values fetched from real providers are shown separately, each with its kind, time and freshness.
         </DemoNote>
       )}
 
       <Panel
         id="hazards"
         title="Hazard assessments"
-        description="One assessment per hazard, never averaged. The rule-based risk engine is added in the next stage; until then only the seeded example appears."
+        description="Latest assessment per place and hazard from the rule-based engine, never averaged. Expired assessments are marked and do not count as current."
         className="xl:col-span-7"
       >
         {d.assessments.latest.length ? (
@@ -98,20 +99,29 @@ export function SachetDashboard() {
         )}
       </Panel>
 
-      <Panel
-        id="evidence"
-        title="Stored evidence"
-        description="Observations and forecasts held as provenance records. Each shows its kind, valid time and source."
-        className="xl:col-span-5"
-      >
-        {d.evidence.length ? (
-          <ul>{d.evidence.map((e) => <EvidenceItem key={e.id} e={e} />)}</ul>
-        ) : (
-          <EmptyState title="No evidence stored yet" icon={Radio}>
-            Ingestion from live sources is added in the next stage.
-          </EmptyState>
-        )}
-      </Panel>
+      <div className="flex min-w-0 flex-col gap-5 xl:col-span-5">
+        <Panel id="observations" title="Observations and model values" description="What was measured or modelled for a past or present time. Never mixed with forecasts.">
+          {d.evidence.filter((e) => e.kind !== "forecast").length ? (
+            <ul>{d.evidence.filter((e) => e.kind !== "forecast").map((e) => <EvidenceItem key={e.id} e={e} />)}</ul>
+          ) : (
+            <EmptyState title="No observations or model values stored" icon={Radio} compact>
+              A place check or an ingestion run stores them.
+            </EmptyState>
+          )}
+        </Panel>
+        <Panel id="forecasts" title="Forecasts" description="Model forecasts for future times, with their issue time. A forecast is not an observation.">
+          {d.evidence.filter((e) => e.kind === "forecast").length ? (
+            <ul>{d.evidence.filter((e) => e.kind === "forecast").map((e) => <EvidenceItem key={e.id} e={e} />)}</ul>
+          ) : (
+            <EmptyState title="No forecasts stored" icon={Radio} compact>
+              A place check or an ingestion run stores them.
+            </EmptyState>
+          )}
+        </Panel>
+      </div>
+
+      <GeographicSituation />
+      <SourceHealth />
 
       <Panel
         id="incidents"
