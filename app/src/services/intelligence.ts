@@ -1,13 +1,12 @@
 import "server-only";
 import { getIndicator, INDICATORS, INDICATOR_FAMILIES, type IndicatorDefinition, type IndicatorFamily } from "@/core/indicators";
 import type { ProvenanceRecord } from "@/core/provenance";
-import { getSource } from "@/core/sources";
 import { applyValidation } from "@/core/validation";
 import { fetchOwidTable, OWID_CHARTS } from "@/adapters/owid";
-import { ProviderError } from "@/adapters/shared/resilience";
+import { sleep } from "@/adapters/shared/resilience";
 import type { IndicatorQuery } from "@/adapters/shared/types";
 import { analyseSeries, type AnalyseOptions, type SeriesAnalysis } from "./analysis";
-import { getIndicatorData, type Attribution, type IndicatorResult } from "./climate";
+import { attributionFor, errorText, getIndicatorData, type Attribution, type IndicatorResult } from "./climate";
 import { growthRangeRule, rankRule, RULES, windowRankRule, WINDOW_DAYS, WINDOW_YEARS, type Insight, type RuleOutput, type RuleRun } from "./insights";
 import type { Aggregation } from "./aggregate";
 import { METHODS } from "./methods";
@@ -72,15 +71,6 @@ export interface CompareResponse {
   attribution: Attribution[];
   method: { id: string; name: string; what: string; limitations: string[] };
   unavailableReason?: string;
-}
-
-function attributionFor(id: string): Attribution[] {
-  const s = getSource(id);
-  return s ? [{ sourceId: s.id, name: s.name, attribution: s.attribution, url: s.attributionUrl, licence: s.licence }] : [];
-}
-
-function errorText(e: unknown) {
-  return e instanceof ProviderError ? e.message : "Unexpected error";
 }
 
 /** Latest value per country for one OWID indicator, ranked only within the most common latest year. */
@@ -297,8 +287,6 @@ export interface InsightsResponse {
 function notRun(o: { ruleId: string; version: number; name: string }, target: string, detail: string): RuleOutput {
   return { run: { ...o, target, outcome: "not_run", detail } };
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Fetches with one retry when the local token bucket is momentarily empty (many windows in a row). */
 async function fetchPatiently(q: IndicatorQuery) {

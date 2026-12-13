@@ -59,12 +59,14 @@ export interface IndicatorResult {
   aggregation?: Aggregation;
 }
 
-function attributionFor(id: string): Attribution[] {
+/** Attribution entries for one source, for display next to its values. */
+export function attributionFor(id: string): Attribution[] {
   const s = getSource(id);
   return s ? [{ sourceId: s.id, name: s.name, attribution: s.attribution, url: s.attributionUrl, licence: s.licence }] : [];
 }
 
-function errorText(e: unknown): string {
+/** A provider error's safe message; any other error becomes a generic one, so raw errors never leak. */
+export function errorText(e: unknown): string {
   if (e instanceof ProviderError) return e.message;
   return "Unexpected error";
 }

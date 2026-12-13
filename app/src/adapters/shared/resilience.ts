@@ -85,7 +85,7 @@ export const DEFAULT_POLICY: FetchPolicy = { timeoutMs: 8000, retries: 2, baseDe
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Removes credentials from a URL before it is stored or logged. */
 export function redactUrl(url: string): string {
