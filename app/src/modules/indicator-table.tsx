@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
+import { layersForIndicator } from "@/config/map-layers";
 import { ChevronRight } from "lucide-react";
 import { getSource } from "@/core/sources";
 import type { DisplayKind } from "@/core/data-kinds";
@@ -237,6 +238,11 @@ function RowDetails({ item }: { item: OverviewItem }) {
         <Link href={`/analytics?indicator=${item.indicator.code}`} className="mt-2 inline-block text-small font-medium text-accent hover:underline">
           Investigate in the analytics workspace
         </Link>
+        {layersForIndicator(item.indicator.code)[0] && (
+          <Link href={`/geographic?layer=${layersForIndicator(item.indicator.code)[0].id}`} className="mt-2 ml-4 inline-block text-small font-medium text-accent hover:underline">
+            Show on the map
+          </Link>
+        )}
       </div>
     </div>
   );

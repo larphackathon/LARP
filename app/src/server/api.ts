@@ -8,14 +8,27 @@ import { TokenBucket } from "@/adapters/shared/resilience";
  */
 const buckets = new Map<string, TokenBucket>();
 
-/** 60 requests per minute per IP, burst 60 (a dashboard page fans out to about 15 calls). Provider budgets are enforced separately per adapter. In-process; moves to KV with the cache. */
-export function rateLimited(req: Request): boolean {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
-  let b = buckets.get(ip);
+export function clientIp(req: Request): string {
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+}
+
+const LIMITS = {
+  /** 60 requests per minute per IP, burst 60 (a dashboard page fans out to about 15 calls) */
+  api: { burst: 60, perSecond: 1 },
+  /** Map tiles: a view loads 20 to 60 tiles per layer, so 600 a minute with a burst of 300 */
+  tiles: { burst: 300, perSecond: 10 },
+  /** Assistant messages: each can trigger several model and tool calls (6 a minute, burst 6) */
+  assistant: { burst: 6, perSecond: 0.1 },
+} as const;
+
+/** Per-IP limits. Provider budgets are enforced separately per adapter. In-process; moves to KV with the cache. */
+export function rateLimited(req: Request, kind: keyof typeof LIMITS = "api"): boolean {
+  const key = `${kind}|${clientIp(req)}`;
+  let b = buckets.get(key);
   if (!b) {
     if (buckets.size > 10_000) buckets.clear();
-    b = new TokenBucket(60, 1);
-    buckets.set(ip, b);
+    b = new TokenBucket(LIMITS[kind].burst, LIMITS[kind].perSecond);
+    buckets.set(key, b);
   }
   return !b.tryTake();
 }

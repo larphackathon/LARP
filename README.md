@@ -3,7 +3,20 @@
 A modular, evidence-driven, AI-powered climate intelligence platform that can be configured around a different
 climate subtopic in about 20 minutes.
 
-Status: Phase 0 (foundation documentation) is complete. The application shell and design system are in [app/](app/README.md); no live data or AI is connected yet.
+Status: the app in [app/](app/README.md) has the shell and design system, a keyless climate data engine, the
+command center and analytics, a map workspace (MapLibre, NASA GIBS, Hansen, JRC, OWID) and a Gemini assistant that
+answers through read-only data tools (needs `GEMINI_API_KEY`).
+
+## See the demo
+
+```bash
+cd app
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Optional: put `GEMINI_API_KEY=your-key` (from https://aistudio.google.com/apikey) in `app/.env.local` to switch on
+the assistant. Everything else needs no keys.
 
 ## Documents
 
@@ -13,6 +26,8 @@ Status: Phase 0 (foundation documentation) is complete. The application shell an
   database, security
 - [docs/data-sources.md](docs/data-sources.md): verified access terms for each data provider
 - [docs/ai-providers.md](docs/ai-providers.md): AI provider interface and evidence-based answering
+- [docs/assistant.md](docs/assistant.md): the Gemini assistant: setup, model, tools, security, privacy
+- [docs/geospatial.md](docs/geospatial.md): map layers, sources, licences, methods and limits
 - [docs/roadmap.md](docs/roadmap.md): phases, gates, open questions
 - [docs/decisions.md](docs/decisions.md): architecture decision log
 - [docs/claude-code-environment.md](docs/claude-code-environment.md): Claude Code skills, plugins and connectors for this repo
