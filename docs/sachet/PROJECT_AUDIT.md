@@ -140,7 +140,7 @@ T = team `CLAUDE.md`, C = repo `CLAUDE.md`.
 
 | # | Conflict | Sources | Resolution |
 | --- | --- | --- | --- |
-| C1 | "Start from zero, nothing is pre-built" against "inspect and preserve existing working code" | Team `CLAUDE.md` §1 vs Sachet P1 §1, §4, §11 | Build Sachet on the existing app. The Sachet prompts are newer and more specific, and a working, tested platform exists. **Needs the person's confirmation** (Q1) |
+| C1 | "Start from zero, nothing is pre-built" against "inspect and preserve existing working code" | Team `CLAUDE.md` §1 vs Sachet P1 §1, §4, §11 | Build Sachet on the existing app. **Confirmed by the person on 13 Dec: Sachet is this project under a new name** |
 | C2 | Maps: Leaflet against MapLibre | Team `CLAUDE.md` §4 vs repo decisions 003 and 020 | Keep MapLibre. It is built, tested and in use. Switching would rewrite a working module, which team `CLAUDE.md` §3 also forbids without asking |
 | C3 | Database: "none by default, Supabase only if truly needed" and repo decision 007 "no database until Phase 6" against Sachet's need for users, reports, verification, alerts and audit | Team `CLAUDE.md` §4, repo decision 007 vs P2 §5, P5 | Sachet truly needs saved data, so add Postgres now. That is team `CLAUDE.md`'s own exception, and it brings repo Phase 6 forward. See ARCHITECTURE D3 |
 | C4 | Package budget: ask before installing more than 3 packages, against a Prompt 2 that needs an ORM, an embedded database and a Postgres driver | Team `CLAUDE.md` §3 vs P2 §5 | Prompt 2 adds 4 packages (listed in ARCHITECTURE D3). **Ask the operator first** (Q4) |
@@ -169,7 +169,7 @@ audit log, and a stored ingestion heartbeat.
 - **Ward boundaries are not confirmed.** The HDX Nepal COD-AB page (modified 21 Mar 2024) did not list ward-level
   data or a licence in the text this audit could read. Community GeoJSON of local levels exists
   ([younginnovations/nepal-locallevel-map](https://github.com/younginnovations/nepal-locallevel-map)), with its
-  licence still to check. The MVP therefore assesses at **local-level (palika)** scale, and wards are optional.
+  licence still to check. The MVP therefore uses provinces, districts and local levels (palikas) for the whole country, and wards are optional.
 - **Keys:** OpenAQ and NASA FIRMS adapters are placeholders without keys. Fire and station AQI depend on the
   operator creating keys (Q5).
 - **Open-Meteo free tier is non-commercial**, rate-limited per IP, and can be limited sooner on shared hosts such
@@ -185,7 +185,7 @@ audit log, and a stored ingestion heartbeat.
 
 Assumptions, labelled as such:
 
-- **A1.** Sachet is the next product of this repo, not a separate project (pending confirmation, Q1).
+- **A1.** ~~Assumption~~ Confirmed 13 Dec: Sachet is this project, renamed. Geography is all of Nepal; Chitwan is the worked example.
 - **A2.** The event is the team hackathon in team `CLAUDE.md`, and the live demo is the priority over breadth.
 - **A3.** English UI first. Nepali text appears only where a verified translation is supplied (no machine
   translation of safety instructions).

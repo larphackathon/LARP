@@ -4,7 +4,7 @@ Add new decisions at the top. Each entry records the decision, why it was made, 
 
 | # | Date | Decision | Why | Rejected |
 | --- | --- | --- | --- | --- |
-| 031 | 2026-12-13 | Sachet demo area: Chitwan District (Bharatpur, Ratnanagar, Rapti, Madi) at local-level scale | Only candidate where wildlife conflict, monsoon flooding, fire and air quality meet beside farms; ward boundaries not yet verified | Kathmandu (no wildlife context); whole-of-Nepal from day one |
+| 031 | 2026-12-13 | Sachet covers all of Nepal (provinces, districts, local levels); Chitwan District is the worked example for seed data and the demo, not a limit. Sachet is this project's new name | Confirmed by the person; live inputs cover the whole country; Chitwan has every Sachet hazard | Limiting the app to one district; Kathmandu as the example (no wildlife context) |
 | 030 | 2026-12-13 | Sachet risk levels `insufficient_data / low / moderate / high / critical` per hazard; alert tiers `advisory / watch / warning` kept separate; no probabilities, no averaging | Explainable and honest; absence of data is never "low" | Composite scores; attack probabilities; mapping levels to tiers automatically |
 | 029 | 2026-12-13 | Demo sign-in with fictional seeded accounts, HMAC-signed httpOnly cookie, central `authorize()`; delivery only through a fail-closed demo adapter | Smallest honest auth for a governed workflow; no personal data; no message can leave the system | Supabase Auth or another provider for the MVP; any real SMS or email adapter |
 | 028 | 2026-12-13 | Geometry as GeoJSON `jsonb` with TypeScript spatial checks; PostGIS deferred | A handful of areas; same SQL on PGlite and hosted Postgres | PostGIS from day one (separate 18.8 MB PGlite extension) |

@@ -5,7 +5,7 @@ plan is in [../../STATE.md](../../STATE.md). This document extends the platform 
 [`docs/architecture.md`](../architecture.md). It does not replace it: the provenance record, adapter contract,
 security rules and repo `CLAUDE.md` all still apply.
 
-Sachet is a Nepal-focused hazard intelligence and early-warning **prototype**. It shows what is observed,
+Sachet (the name of this project; the repo was previously called the Climate Intelligence Platform) is a Nepal-focused hazard intelligence and early-warning **prototype**. It shows what is observed,
 forecast or historically recorded near a place, explains why an area gets a level of concern, and demonstrates
 how a verified incident could become an approved alert. **No message ever leaves the system.**
 
@@ -24,7 +24,7 @@ how a verified incident could become an approved alert. **No message ever leaves
 | D9 | AI | The existing Gemini assistant gains read-only Sachet tools (assessment, incidents, feed health) in Prompt 4. It **cannot** create reports, verify incidents or touch alerts | Explanations are grounded in records. AI tools stay read-only (repo rule) | — |
 | D10 | Tests | **Vitest** (existing) for units, services, routes and the database against PGlite. **Playwright** smoke test of the demo path in Prompt 6 (`@playwright/test` as a dev dependency, decided then) | Already set up. PGlite makes database tests real without a server | — |
 | D11 | Hosting | **Vercel** (existing plan, set up by another thread) + Supabase Postgres | First-class Next.js. Env management | Open-Meteo per-IP limits can bite sooner on shared hosts. The cache and token bucket reduce this |
-| D12 | Demo area | **Chitwan District, Bagmati Province:** the four local levels next to Chitwan National Park: Bharatpur Metropolitan City, Ratnanagar, Rapti and Madi municipalities. Assessed at **local-level (palika)** scale, with wards optional | The only candidate where all of Sachet's hazards meet in one place: documented human–wildlife conflict in the park buffer zone, monsoon rain and river flooding (Rapti, Narayani), forest fire season, air quality in Bharatpur, and farms beside forest. Kathmandu (the repo default) has no meaningful wildlife context | Ward boundaries and licences still need checking. Landslide terrain is limited to the northern hills, so landslides stay context-only |
+| D12 | Geography | **All of Nepal.** Any place or route in Nepal can be checked. Areas are Nepal's provinces, districts and local levels (palikas), with wards added only where licensed boundaries exist. **Chitwan District is the worked example** used for demo seed data and the demo script, not a limit | The live inputs (Open-Meteo forecast, flood, air quality; FIRMS) cover the whole country. The person confirmed (13 Dec) that Chitwan is only an example. Chitwan stays the example because wildlife conflict, monsoon flooding, fire and air quality all occur there | Coverage differs by place: wildlife history and any station data exist only where a dataset covers them, and the UI must say "no records in our sources for this area", never "no incidents". About 750 local-level polygons still fit the in-memory spatial checks (D4) with a bbox pre-filter |
 
 Rejected: rebuilding from zero; a separate Express or FastAPI backend; MongoDB; a microservice or queue; ML risk
 models; Supabase Auth or the Supabase SDK (keeps the database provider-neutral and avoids extra packages);
@@ -304,9 +304,9 @@ distinct from risk levels on purpose. An assessment level never maps to a tier a
 | --- | --- | --- |
 | Rain and heavy-rain context | Works | Open-Meteo forecast (forecast, modelled). DHM stations if verified in Prompt 3 |
 | River flow / flood context | Works | Open-Meteo Flood, GloFAS (modelled discharge; nearest modelled river may be wrong). BIPAD or DHM warnings only if verified |
-| Air quality | Works | Open-Meteo Air Quality, CAMS (modelled). OpenAQ stations if a key exists and stations cover Chitwan |
+| Air quality | Works | Open-Meteo Air Quality, CAMS (modelled). OpenAQ stations where a key exists and stations cover the place |
 | Fire | Works with a key | NASA FIRMS (observed). Without `NASA_FIRMS_MAP_KEY`, shown as unavailable, never faked |
-| Wildlife conflict context | Works | Curated historical records with citation if licence allows, plus clearly labelled demo records |
+| Wildlife conflict context | Works where records exist | Curated historical records with citation if licence allows (Chitwan first), plus clearly labelled demo records. Elsewhere: "no records in our sources", never "no conflict" |
 | Landslide | Context only | Rainfall and slope context text. No automated landslide level |
 | Place check (area or point) | Works | Risk engine over the evidence above |
 | Route check | Works for a user-drawn route, labelled "Manual route, not road-network routing". Real routing is future work | Buffer and segment exposure in `spatial.ts` |
@@ -317,7 +317,7 @@ distinct from risk levels on purpose. An assessment level never maps to a tier a
 | Feed health and heartbeat | Works | `ingestion_runs`, `/api/health` |
 | Nepali UI, offline mode, real routing, SMS or real dispatch, ML prediction | **Future work**, labelled as such | — |
 
-**What the final demo proves:** in Chitwan, a person checks a place or route and sees each hazard's level with its
+**What the final demo proves:** a person checks any place or route in Nepal (the demo script uses Chitwan as the example) and sees each hazard's level with its
 evidence, sources, times and gaps. A demo reporter files a wildlife report that stays unverified. A verifier
 confirms it. An author drafts an advisory from the safety library. A *different* approver approves it, and the
 simulated delivery runs, visibly marked DEMO. The alert then expires or is cleared. Every step is in the audit

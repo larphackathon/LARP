@@ -51,7 +51,7 @@ an HMAC-signed cookie and server-side `authorize()` · Vitest (+ Playwright smok
    `src/server/authz.ts`.
 6. The demo delivery adapter is the only delivery path. `DEMO_MODE` is fixed on.
 7. Audit events are append-only.
-8. Demo area: Chitwan District, four local levels (Bharatpur, Ratnanagar, Rapti, Madi), at palika scale.
+8. Geography: all of Nepal (provinces, districts, local levels). Chitwan District is the worked example for seed data and the demo script, not a limit.
 
 ## Planned directory and module structure (additions only)
 
@@ -83,7 +83,7 @@ are not deleted.
 
 ## MVP scope
 
-- **Area:** Chitwan District, Bagmati Province (justification in ARCHITECTURE D12).
+- **Area:** all of Nepal. Chitwan District is the worked example (ARCHITECTURE D12). Where a source has no coverage, the UI says so.
 - **Hazards working:** rain context, river flow (flood context), air quality, fire (with key), wildlife conflict
   context. **Landslide:** rainfall context only.
 - **Real:** Open-Meteo forecast, flood and air quality (live, modelled or forecast). FIRMS and OpenAQ only with
@@ -115,13 +115,13 @@ unavailable and unknown states · no mob or unrest categories · minimal persona
 
 | # | Question | Blocks |
 | --- | --- | --- |
-| Q1 | Is Sachet built on this repo (assumed), or a separate project? | Everything. Answer before Prompt 2 |
+| Q1 | ~~Same project?~~ **Answered 13 Dec: yes, Sachet is this project renamed** | — |
 | Q2 | Please supply the real Prompt 6. The file has Prompt 5 twice | Prompt 6 (planned below from the P1 summary) |
 | Q3 | Can the four missing spec files be supplied? They may define roles, tiers or wording | Prompt 5 governance details |
 | Q4 | Approve 4 new packages for Prompt 2: `drizzle-orm`, `@electric-sql/pglite`, `postgres`, `drizzle-kit` (dev)? | Prompt 2 database |
 | Q5 | Who creates the Supabase project and the NASA FIRMS and OpenAQ keys, and when? | Deployed database (Prompt 2/6), fire and station AQI (Prompt 3) |
 | Q6 | Approve the Sachet design addendum (risk scale, DEMO marking, alert surfaces) when Prompt 2 posts it | Prompt 2 UI |
-| Q7 | Confirm Chitwan as the demo area | Prompt 2 seed data |
+| Q7 | ~~Demo area?~~ **Answered 13 Dec: all of Nepal; Chitwan is only an example** | — |
 
 ## Implementation plan for Prompts 2–6
 
@@ -132,11 +132,12 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
 ### Prompt 2: foundation, database, models, demo data
 
 - **Objective:** a running Sachet shell backed by Postgres, with schema, migrations, seed and API reads.
-- **Prerequisites:** Q1, Q4 and Q7 answered. Q6 is requested at the start of the prompt.
+- **Prerequisites:** Q4 answered (Q1 and Q7 are answered). Q6 is requested at the start of the prompt.
 - **Implement:** design addendum in `app/docs/design-system.md` (ask for approval, then build) · risk-level and
   DEMO components · Drizzle schema for all entities in ARCHITECTURE §6 · PGlite/Supabase client switch on
-  `DATABASE_URL` · `db:migrate` and `db:seed` npm scripts · Chitwan areas (palika boundaries from a licence-checked
-  source, recorded in `boundary_source`) · DEMO seed (users per role, one verified and one unverified demo
+  `DATABASE_URL` · `db:migrate` and `db:seed` npm scripts · Nepal areas: provinces, districts and local levels for the whole
+  country from a licence-checked source, recorded in `boundary_source`; seed examples in Chitwan plus one other
+  district · DEMO seed (users per role, one verified and one unverified demo
   report, one wildlife-context example, one weather observation and forecast snapshot, one risk assessment, one
   alert, data sources) · Zod env additions (`DATABASE_URL`, `SESSION_SECRET`, `DEMO_ACCESS_CODE`,
   `INGEST_SECRET`) · read routes `/api/sachet/{summary,areas,incidents,alerts,sources,evidence}` · pages
@@ -155,7 +156,8 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
 
 ### Prompt 3: hazard data, provenance, risk engine
 
-- **Objective:** real inputs for Chitwan and explainable per-hazard assessments.
+- **Objective:** real inputs for any place in Nepal (tested on Chitwan and one other district) and explainable
+  per-hazard assessments.
 - **Prerequisites:** Prompt 2 done. Keys from Q5 if available.
 - **Implement:** source verification (BIPAD, DHM, FIRMS, OpenAQ, wildlife datasets) in
   `docs/sachet/DATA_SOURCES.md`, with access date and evidence · adapters only for verified sources ·
@@ -231,4 +233,5 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
   `docs/decisions.md` (entries 026–031); `README.md` (one Sachet pointer).
 - **No application code, packages or deploy settings changed.** Baseline: 170 of 170 tests, lint and typecheck
   clean.
-- **Next:** answer Q1, Q4 and Q7 (and ideally Q2, Q3 and Q5), then run Prompt 2 starting from this file.
+- **Next:** answer Q4 (and ideally Q2, Q3 and Q5), then run Prompt 2 starting from this file. Q1 and Q7 were
+  answered on 13 Dec.
