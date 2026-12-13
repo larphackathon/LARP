@@ -61,7 +61,7 @@ has to judge each number's age and origin alone.
 
 ## Screenshots
 
-Taken from the production build (`npm run build && npm start`) on 13 December 2026. Demo data is visible in both.
+Taken from the production build (`npm run build && npm start`) on 13 December 2026, at commit `e464589`. Demo data is visible in both.
 
 | Desktop, 1440 px | Phone, 390 px |
 | --- | --- |
@@ -127,7 +127,8 @@ result is what this server got on its last request.
 | NASA GISTEMP, NOAA GML CO₂, Our World in Data | Global temperature, CO₂, energy and emissions | Historical | Live, keyless |
 | NASA GIBS, Hansen forest loss, JRC surface water | Map tiles | Varies per layer | Live, keyless |
 | OpenAQ, NASA FIRMS | Station air quality, fire detections | Observed, observed | Needs a key. Placeholder until set |
-| DHM, BIPAD, wildlife datasets | Official warnings and river data | n/a | Not connected. No public access found or licence verified |
+| Nepal wildlife compilation (2000 to 2026) | District-level conflict context, shown as unverified records | Historical, compiled | Loaded from a compiled document (PR #14). No coordinates or event dates; licence not stated; not checked against the cited sources. Context only, never a risk level |
+| DHM, BIPAD | Official warnings and river data | n/a | Not connected. No public access found or licence verified |
 | Gemini (Google AI) | Assistant answers | AI interpretation | Needs `GEMINI_API_KEY` |
 
 Probe on the build-test server (13 December 2026, sandbox network): Open-Meteo forecast, NASA GISTEMP and NASA GIBS
@@ -192,10 +193,11 @@ Checked on 13 December 2026 on `main` after Prompts 4 and 5 were merged:
   warnings. "Low" does not mean safe, and "Insufficient data" does not mean low.
 - **No real alerts are sent.** The only delivery path is a demo adapter, and `DEMO_MODE` cannot be turned off.
 - **Demo data is fictional.** Users, community reports, alerts and several values are labelled DEMO. They describe
-  no real event.
+  no real event. The wildlife records are not fictional, but they are unverified district-level summaries of a compiled
+  document, not dated incidents.
 - **Few live hazard sources are connected.** Only Open-Meteo feeds Sachet's live rain, air-quality and flood
   values. DHM, BIPAD and fire and station data need access or keys that are not in this build. Wildlife context is
-  not loaded.
+  district-level only, with no coordinates or dates, and it is not verified.
 - **No local-level boundaries.** Only the 7 provinces and 77 districts are loaded. Local levels need a licensed
   file.
 - **Open-Meteo free tier** is for non-commercial use with published limits per IP. Shared hosts may hit them early,
