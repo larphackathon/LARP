@@ -226,6 +226,15 @@ Checked on 13 December 2026 on `main` after Prompts 4 and 5 were merged:
 - [docs/decisions.md](docs/decisions.md): decision log
 - [app/README.md](app/README.md) and [app/docs/routes.md](app/docs/routes.md): the app's routes and APIs
 
+## Team
+
+Team 29
+
+1. Karshang Tamang (Leader)
+2. Trishant Paneru (Researcher)
+3. Ritesh Shrestha (Coder)
+4. Hensila KC (Presenter)
+
 ## Credits and licences
 
 - Open-Meteo data, CC BY 4.0. NASA POWER, NASA GISTEMP, NASA GIBS (NASA Earth Science data). NOAA Global Monitoring
