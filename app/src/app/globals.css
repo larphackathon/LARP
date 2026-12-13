@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every colour, radius and shadow used by components comes from here.
+ * Components use the Tailwind names mapped in @theme below (bg-surface, text-ink-2, border-line ...),
+ * never raw hex values. A topic can re-theme the app by overriding these variables.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef2f0; /* Mist: workspace background, cool grey-green */
+  --surface: #ffffff; /* Panels */
+  --surface-2: #f5f8f7; /* Insets, table headers, inputs */
+  --line: #d5dedb; /* Hairline borders */
+  --line-strong: #b4c2be;
+  --ink: #12222b; /* Primary text */
+  --ink-2: #41525a; /* Secondary text */
+  --ink-3: #5d6d74; /* Muted text, still AA on surface */
+
+  --accent: #1d5c75; /* Fjord: interactive elements, active nav, focus */
+  --accent-strong: #164a5f;
+  --accent-soft: #e2eef2;
+  --on-accent: #ffffff;
+
+  --positive: #2b7a68;
+  --warning: #93600f;
+  --warning-soft: #fbf1df;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+
+  /* Data-kind colours. Always paired with a glyph shape and a text label. */
+  --kind-observed: #1d5c75;
+  --kind-historical: #4f5b63;
+  --kind-modelled: #2b7a68;
+  --kind-forecast: #b0501a;
+  --kind-ai: #6a4ce2;
+  --kind-unavailable: #7b878c;
+
+  /* Data vocabulary: used only to encode meaning in charts and maps */
+  --data-heat: #c4532a;
+  --data-cold: #2f6db0;
+  --data-wet: #2f6db0;
+  --data-band: rgba(200, 90, 30, 0.14);
+  --series-observed: #1f6fc4;
+  --series-forecast: #c85a1e;
+  --data-grid: #e3e9e7;
+
+  --shadow-overlay: 0 12px 32px -8px rgba(18, 34, 43, 0.28), 0 2px 6px rgba(18, 34, 43, 0.12);
+  --sample-stripe: rgba(147, 96, 15, 0.07);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1a20;
+  --surface: #15232b;
+  --surface-2: #1b2b34;
+  --line: #2a3c45;
+  --line-strong: #3d535d;
+  --ink: #e5edeb;
+  --ink-2: #b2c0bf;
+  --ink-3: #93a3a4;
+
+  --accent: #7cbcd4;
+  --accent-strong: #a4d2e3;
+  --accent-soft: #1d3542;
+  --on-accent: #0f1a20;
+
+  --positive: #6cc2ad;
+  --warning: #e3b05e;
+  --warning-soft: #33291a;
+  --danger: #f08b82;
+  --danger-soft: #3a1f1d;
+
+  --kind-observed: #7cbcd4;
+  --kind-historical: #a9b4ba;
+  --kind-modelled: #6cc2ad;
+  --kind-forecast: #e76624;
+  --kind-ai: #9887ef;
+  --kind-unavailable: #8a989d;
+
+  --data-heat: #ee8a5f;
+  --data-cold: #78a9e0;
+  --data-wet: #78a9e0;
+  --data-band: rgba(231, 102, 36, 0.18);
+  --series-observed: #338ced;
+  --series-forecast: #e76624;
+  --data-grid: #24363f;
+
+  --shadow-overlay: 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --sample-stripe: rgba(227, 176, 94, 0.06);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-kind-observed: var(--kind-observed);
+  --color-kind-historical: var(--kind-historical);
+  --color-kind-modelled: var(--kind-modelled);
+  --color-kind-forecast: var(--kind-forecast);
+  --color-kind-ai: var(--kind-ai);
+  --color-kind-unavailable: var(--kind-unavailable);
+
+  --font-sans: var(--font-instrument), ui-sans-serif, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* Type scale: deliberately compact; this is a workspace, not a landing page */
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-h3: 0.9375rem;
+  --text-h3--line-height: 1.25rem;
+  --text-h2: 1.125rem;
+  --text-h2--line-height: 1.5rem;
+  --text-h1: 1.625rem;
+  --text-h1--line-height: 2rem;
+  --text-value: 1.75rem;
+  --text-value--line-height: 2rem;
+
+  /* Radii: panels, controls and badges differ on purpose */
+  --radius-panel: 6px;
+  --radius-control: 4px;
+  --radius-badge: 3px;
+
+  --shadow-overlay: var(--shadow-overlay);
+
+  /* Breakpoints: phone < 640, tablet 640-1023, desktop >= 1024, wide >= 1440 */
+  --breakpoint-wide: 90rem;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@layer components {
+  /* Diagonal hatch that marks any region rendering sample data */
+  .sample-hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--sample-stripe) 0 6px,
+      transparent 6px 12px
+    );
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes shimmer {
+  0% { opacity: 0.55; }
+  50% { opacity: 1; }
+  100% { opacity: 0.55; }
+}
+.skeleton-pulse {
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
