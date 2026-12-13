@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, Gauge, Sprout } from "lucide-react";
 import { ESTIMATE_NOTICE, HAZARD_LABEL, RISK_LEVEL_META } from "@/core/sachet";
 import { FRESHNESS_LABEL } from "@/core/sachet-map";
@@ -31,9 +31,14 @@ const SOURCE_NAME: Record<string, string> = {
 };
 
 /** Place check: per-hazard assessments with a "Why this level?" panel built only from the backend's factors. */
-export function PlaceCheck({ query, periodFrom, periodLabel }: { query: PlaceQuery; periodFrom?: string; periodLabel?: string }) {
+export function PlaceCheck({ query, periodFrom, periodLabel, onStored }: { query: PlaceQuery; periodFrom?: string; periodLabel?: string; onStored?: () => void }) {
   const r = useApi<AssessResponse>(`/api/sachet/assess?${placeParams(query)}`);
   const [now] = useState(() => Date.now());
+  const stored = r.data?.stored ?? false;
+  // A stored district check changes the map's district layer: tell the page so it can refresh it
+  useEffect(() => {
+    if (stored) onStored?.();
+  }, [stored, onStored]);
   const areaId = r.data?.place.areaId ?? ("area" in query ? query.area : null);
   const inc = useApi<TimelineResponse>(areaId ? `/api/sachet/timeline?family=incident&area=${areaId}&limit=5${periodFrom ? `&from=${periodFrom}` : ""}` : null);
 

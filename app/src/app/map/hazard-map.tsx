@@ -52,11 +52,23 @@ function snap(b: BBox): string {
 }
 
 const UNAVAILABLE_LAYERS = [
-  { name: "Weather stations and air-quality monitors", reason: "Not connected: DHM has no documented public API, and OpenAQ needs an API key." },
-  { name: "Fire detections (NASA FIRMS)", reason: "Not connected: needs NASA_FIRMS_MAP_KEY." },
+  {
+    name: "Weather stations and air-quality monitors",
+    reason: "Not connected: DHM has no documented public API, and OpenAQ needs an API key.",
+  },
+  {
+    name: "Fire detections (NASA FIRMS)",
+    reason: "Not connected: needs NASA_FIRMS_MAP_KEY.",
+  },
   { name: "Official warnings", reason: "Not connected: no verified official warning feed." },
-  { name: "Local-level (palika) and ward boundaries", reason: "Not loaded: a licensed boundary source is needed." },
-  { name: "Wildlife habitats, roads, rivers, hazard zones", reason: "Not drawn: Sachet has no verified dataset for them and does not invent geometry." },
+  {
+    name: "Local-level (palika) and ward boundaries",
+    reason: "Not loaded: a licensed boundary source is needed.",
+  },
+  {
+    name: "Wildlife habitats, roads, rivers, hazard zones",
+    reason: "Not drawn: Sachet has no verified dataset for them and does not invent geometry.",
+  },
 ];
 
 /** The Sachet hazard map: layers, filters, legend, place check, route check and list alternatives. */
@@ -64,7 +76,12 @@ export function HazardMap() {
   const params = useSearchParams();
   const districts = useApi<AreaCollection>("/api/sachet/areas?level=district&format=geojson");
   const riskApi = useApi<DistrictRiskLayer>("/api/sachet/map/risk");
-  const [layers, setLayers] = useState<MapLayersOn>({ risk: true, boundaries: true, incidents: true, evidence: false });
+  const [layers, setLayers] = useState<MapLayersOn>({
+    risk: true,
+    boundaries: true,
+    incidents: true,
+    evidence: false,
+  });
   const [hazard, setHazard] = useState("");
   const [period, setPeriod] = useState<string>("all");
   const [status, setStatus] = useState("");
@@ -77,19 +94,35 @@ export function HazardMap() {
     const p = parseCoordinates(`${params.get("lat") ?? ""}, ${params.get("lon") ?? ""}`);
     return area && /^[0-9a-f-]{36}$/i.test(area) ? { area } : p ? { lat: p.lat, lon: p.lon } : null;
   });
-  const [clicked, setClicked] = useState<{ areaId: string; lat: number; lon: number } | null>(null);
-  const [selected, setSelected] = useState<{ p: MapFeatureProps; at: { lat: number; lon: number } } | null>(null);
+  const [clicked, setClicked] = useState<{
+    areaId: string;
+    lat: number;
+    lon: number;
+  } | null>(null);
+  const [selected, setSelected] = useState<{
+    p: MapFeatureProps;
+    at: { lat: number; lon: number };
+  } | null>(null);
   const [route, setRoute] = useState<LonLat[]>([]);
   const [drawing, setDrawing] = useState(false);
   const [focus, setFocus] = useState<{ bbox: BBox; key: number } | null>(null);
   const [search, setSearch] = useState("");
-  const [geo, setGeo] = useState<{ state: "asking" | "denied" | "unavailable" } | null>(null);
+  const [geo, setGeo] = useState<{
+    state: "asking" | "denied" | "unavailable";
+  } | null>(null);
 
   const from = useMemo(() => (period === "all" ? undefined : dayOffset(Number(period))), [period]);
-  const filterQs = new URLSearchParams({ bbox: view, ...(hazard && { hazard }), ...(from && { from }), ...(status && { status }) }).toString();
+  const filterQs = new URLSearchParams({
+    bbox: view,
+    ...(hazard && { hazard }),
+    ...(from && { from }),
+    ...(status && { status }),
+  }).toString();
   const incidents = useApi<FeaturesResponse>(layers.incidents ? `/api/sachet/map/features?layer=incidents&${filterQs}` : null);
   const evidenceHazard = hazard === "rain" || hazard === "flood" || hazard === "fire" ? hazard : "";
-  const evidence = useApi<FeaturesResponse>(layers.evidence ? `/api/sachet/map/features?layer=evidence&bbox=${view}${evidenceHazard ? `&hazard=${evidenceHazard}` : ""}` : null);
+  const evidence = useApi<FeaturesResponse>(
+    layers.evidence ? `/api/sachet/map/features?layer=evidence&bbox=${view}${evidenceHazard ? `&hazard=${evidenceHazard}` : ""}` : null,
+  );
 
   const riskById = useMemo(() => (riskApi.data ? Object.fromEntries(riskApi.data.districts.map((d) => [d.areaId, d])) : null), [riskApi.data]);
   const districtList = useMemo(() => districts.data?.features ?? [], [districts.data]);
@@ -112,7 +145,11 @@ export function HazardMap() {
   const focusArea = useCallback(
     (id: string) => {
       const f = districtList.find((x) => x.id === id);
-      if (f) setFocus({ bbox: f.properties.bbox ?? bboxOf(f.geometry as Geometry), key: Date.now() });
+      if (f)
+        setFocus({
+          bbox: f.properties.bbox ?? bboxOf(f.geometry as Geometry),
+          key: Date.now(),
+        });
     },
     [districtList],
   );
@@ -123,7 +160,10 @@ export function HazardMap() {
     focusArea(id);
   };
   const choosePoint = (lat: number, lon: number) => {
-    setPlace({ lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4 });
+    setPlace({
+      lat: Math.round(lat * 1e4) / 1e4,
+      lon: Math.round(lon * 1e4) / 1e4,
+    });
     setTab("place");
   };
   const zoomTo = (lat: number, lon: number, d = 0.2) => setFocus({ bbox: [lon - d, lat - d, lon + d, lat + d], key: Date.now() });
@@ -147,7 +187,10 @@ export function HazardMap() {
         choosePoint(lat, lon);
         zoomTo(lat, lon, 0.15);
       },
-      (err) => setGeo({ state: err.code === err.PERMISSION_DENIED ? "denied" : "unavailable" }),
+      (err) =>
+        setGeo({
+          state: err.code === err.PERMISSION_DENIED ? "denied" : "unavailable",
+        }),
       { enableHighAccuracy: false, maximumAge: 600_000, timeout: 15_000 },
     );
   };
@@ -157,197 +200,244 @@ export function HazardMap() {
   const evInView = evidence.data?.features ?? [];
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-      <Panel
-        id="map"
-        title="Hazard map of Nepal"
-        description="Records and estimates from Sachet's database. Click a district for a place check, or a marker for its details. Boundaries are indicative, not an official survey."
-        className="xl:col-span-8"
-        bodyClassName="p-0"
-        footer={
-          <p className="font-mono text-micro text-ink-3">
-            <span className="text-ink-2">Boundaries</span> nepal-geojson (MIT), simplified · <span className="text-ink-2">Basemap</span>{" "}
-            {basemap === "fallback" ? "unavailable, plain background shown (district labels and clusters need the basemap)" : "OpenFreeMap, © OpenStreetMap contributors"}
-          </p>
-        }
-      >
-        <div className="flex flex-col gap-3 border-b border-line px-4 pb-3">
-          <div className="flex flex-wrap items-start gap-2">
-            <div className="relative min-w-0 flex-1 basis-56">
-              <SearchInput
-                id="map-search"
-                label="Search a district or type coordinates"
-                placeholder="District name, or 27.68, 84.43"
-                value={search}
-                onValueChange={setSearch}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter") return;
-                  if (coord) {
-                    choosePoint(coord.lat, coord.lon);
-                    zoomTo(coord.lat, coord.lon);
-                    setSearch("");
-                  } else if (matches[0]) {
-                    chooseArea(matches[0].id);
-                    setSearch("");
-                  }
-                }}
-                aria-describedby="map-search-hint"
-              />
-              <p id="map-search-hint" className="sr-only">
-                Results appear below. Press Enter to choose the first result.
-              </p>
-              {(matches.length > 0 || coord) && (
-                <ul className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-control border border-line bg-surface shadow-lg" aria-label="Search results">
-                  {coord && (
-                    <li>
-                      <button
-                        type="button"
-                        className="min-h-10 w-full px-3 py-2 text-left text-small text-ink hover:bg-surface-2"
-                        onClick={() => {
-                          choosePoint(coord.lat, coord.lon);
-                          zoomTo(coord.lat, coord.lon);
-                          setSearch("");
-                        }}
-                      >
-                        Check the point {coord.lat.toFixed(3)}, {coord.lon.toFixed(3)}
-                      </button>
-                    </li>
-                  )}
-                  {matches.map((m) => (
-                    <li key={m.id}>
-                      <button
-                        type="button"
-                        className="min-h-10 w-full px-3 py-2 text-left text-small text-ink hover:bg-surface-2"
-                        onClick={() => {
-                          chooseArea(m.id);
-                          setSearch("");
-                        }}
-                      >
-                        {m.properties.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <Button onClick={askLocation} disabled={geo?.state === "asking"}>
-              <LocateFixed className="size-4" aria-hidden="true" />
-              {geo?.state === "asking" ? "Waiting for permission…" : "Use my location"}
-            </Button>
-            <Button onClick={() => setFocus({ bbox: NEPAL_BOUNDS, key: Date.now() })}>
-              <Expand className="size-4" aria-hidden="true" /> All of Nepal
-            </Button>
-          </div>
-          <p className="text-micro text-ink-3" aria-live="polite">
-            Location is optional: the browser asks first, the position is rounded to about 1 km, and Sachet does not store it.
-            {geo?.state === "denied" && <span className="text-warning"> Location permission was not given. Search or click the map instead.</span>}
-            {geo?.state === "unavailable" && <span className="text-warning"> Location is not available on this device. Search or click the map instead.</span>}
-          </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="min-w-0">
-              <Label htmlFor="f-hazard">Hazard</Label>
-              <Select id="f-hazard" value={hazard} onChange={(e) => setHazard(e.target.value)}>
-                <option value="">All hazards</option>
-                {HAZARD_FILTERS.map((h) => (
-                  <option key={h} value={h}>
-                    {HAZARD_LABEL[h] ?? h}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="min-w-0">
-              <Label htmlFor="f-period">Event date</Label>
-              <Select id="f-period" value={period} onChange={(e) => setPeriod(e.target.value)}>
-                {PERIODS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="col-span-2 min-w-0 sm:col-span-1">
-              <Label htmlFor="f-ver">Verification</Label>
-              <Select id="f-ver" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="">All public records</option>
-                {["verified", "unverified", "under_review"].map((k) => (
-                  <option key={k} value={k}>
-                    {VERIFICATION_LABEL[k]}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-        </div>
-        <div className="relative h-[22rem] sm:h-[32rem]">
-          {districts.status === "error" ? (
-            <ErrorState title="Boundaries could not load" onRetry={districts.retry} className="m-4">
-              {districts.error} The place and route checks beside the map still work once the database answers.
-            </ErrorState>
-          ) : (
-            <MapCanvas
-              districts={districts.data}
-              risk={riskById}
-              incidents={layers.incidents ? incidents.data : null}
-              evidence={layers.evidence ? evidence.data : null}
-              layers={layers}
-              route={route}
-              drawing={drawing && tab === "route"}
-              selectedAreaId={areaId}
-              placePoint={placePoint}
-              focus={focus}
-              onAreaClick={(id, at) => {
-                setSelected(null);
-                setClicked({ areaId: id, ...at });
-                setPlace({ area: id });
-                setTab("place");
-              }}
-              onFeatureClick={(p, at) => setSelected({ p, at })}
-              onRouteClick={(at) => setRoute((r) => (r.length >= 200 ? r : [...r, [Math.round(at.lon * 1e5) / 1e5, Math.round(at.lat * 1e5) / 1e5]]))}
-              onView={(b) => setView(snap(b))}
-              onBasemap={setBasemap}
-              onFail={setMapFailed}
-            />
-          )}
-          {drawing && tab === "route" && (
-            <p className="pointer-events-none absolute top-2 left-2 rounded-control border border-line bg-surface/95 px-2 py-1 text-micro text-ink" role="status">
-              <Crosshair className="mr-1 inline size-3.5" aria-hidden="true" />
-              Drawing a manual route: click to add points
+    // Mobile: one column in reading order (map, details, check, layers, legend, lists). Desktop: two columns.
+    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
+      <div className="contents xl:flex xl:w-2/3 xl:min-w-0 xl:flex-col xl:gap-5">
+        <Panel
+          id="map"
+          title="Hazard map of Nepal"
+          description="Records and estimates from Sachet's database. Click a district for a place check, or a marker for its details. Boundaries are indicative, not an official survey."
+          className="order-1 xl:order-none"
+          bodyClassName="p-0!"
+          footer={
+            <p className="font-mono text-micro text-ink-3">
+              <span className="text-ink-2">Boundaries</span> nepal-geojson (MIT), simplified · <span className="text-ink-2">Basemap</span>{" "}
+              {basemap === "fallback"
+                ? "unavailable, plain background shown (district labels and clusters need the basemap)"
+                : "OpenFreeMap, © OpenStreetMap contributors"}
             </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-micro text-ink-3" aria-live="polite">
-          {layers.incidents &&
-            (incidents.status === "error" ? (
-              <span className="text-danger">Incidents could not load: {incidents.error}</span>
-            ) : incidents.data ? (
-              <span>
-                {incidents.data.features.length} incident record{incidents.data.features.length === 1 ? "" : "s"} in view{incidents.data.truncated ? " (more exist: zoom in)" : ""}
-              </span>
+          }
+        >
+          <div className="flex flex-col gap-3 border-b border-line px-4 pb-3">
+            <div className="flex flex-wrap items-start gap-2">
+              <div className="relative min-w-0 flex-1 basis-56">
+                <SearchInput
+                  id="map-search"
+                  label="Search a district or type coordinates"
+                  placeholder="District name, or 27.68, 84.43"
+                  value={search}
+                  onValueChange={setSearch}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    if (coord) {
+                      choosePoint(coord.lat, coord.lon);
+                      zoomTo(coord.lat, coord.lon);
+                      setSearch("");
+                    } else if (matches[0]) {
+                      chooseArea(matches[0].id);
+                      setSearch("");
+                    }
+                  }}
+                  aria-describedby="map-search-hint"
+                />
+                <p id="map-search-hint" className="sr-only">
+                  Results appear below. Press Enter to choose the first result.
+                </p>
+                {(matches.length > 0 || coord) && (
+                  <ul
+                    className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-control border border-line bg-surface shadow-lg"
+                    aria-label="Search results"
+                  >
+                    {coord && (
+                      <li>
+                        <button
+                          type="button"
+                          className="min-h-10 w-full px-3 py-2 text-left text-small text-ink hover:bg-surface-2"
+                          onClick={() => {
+                            choosePoint(coord.lat, coord.lon);
+                            zoomTo(coord.lat, coord.lon);
+                            setSearch("");
+                          }}
+                        >
+                          Check the point {coord.lat.toFixed(3)}, {coord.lon.toFixed(3)}
+                        </button>
+                      </li>
+                    )}
+                    {matches.map((m) => (
+                      <li key={m.id}>
+                        <button
+                          type="button"
+                          className="min-h-10 w-full px-3 py-2 text-left text-small text-ink hover:bg-surface-2"
+                          onClick={() => {
+                            chooseArea(m.id);
+                            setSearch("");
+                          }}
+                        >
+                          {m.properties.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <Button onClick={askLocation} disabled={geo?.state === "asking"}>
+                <LocateFixed className="size-4" aria-hidden="true" />
+                {geo?.state === "asking" ? "Waiting for permission…" : "Use my location"}
+              </Button>
+              <Button onClick={() => setFocus({ bbox: NEPAL_BOUNDS, key: Date.now() })}>
+                <Expand className="size-4" aria-hidden="true" /> All of Nepal
+              </Button>
+            </div>
+            <p className="text-micro text-ink-3" aria-live="polite">
+              Location is optional: the browser asks first, the position is rounded to about 1 km, and Sachet does not store it.
+              {geo?.state === "denied" && <span className="text-warning"> Location permission was not given. Search or click the map instead.</span>}
+              {geo?.state === "unavailable" && <span className="text-warning"> Location is not available on this device. Search or click the map instead.</span>}
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="min-w-0">
+                <Label htmlFor="f-hazard">Hazard</Label>
+                <Select id="f-hazard" value={hazard} onChange={(e) => setHazard(e.target.value)}>
+                  <option value="">All hazards</option>
+                  {HAZARD_FILTERS.map((h) => (
+                    <option key={h} value={h}>
+                      {HAZARD_LABEL[h] ?? h}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="min-w-0">
+                <Label htmlFor="f-period">Event date</Label>
+                <Select id="f-period" value={period} onChange={(e) => setPeriod(e.target.value)}>
+                  {PERIODS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="col-span-2 min-w-0 sm:col-span-1">
+                <Label htmlFor="f-ver">Verification</Label>
+                <Select id="f-ver" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="">All public records</option>
+                  {["verified", "unverified", "under_review"].map((k) => (
+                    <option key={k} value={k}>
+                      {VERIFICATION_LABEL[k]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          </div>
+          <div className="relative h-[22rem] sm:h-[32rem]">
+            {districts.status === "error" ? (
+              <ErrorState title="Boundaries could not load" onRetry={districts.retry} className="m-4">
+                {districts.error} The place and route checks beside the map still work once the database answers.
+              </ErrorState>
             ) : (
-              <span>Loading incidents…</span>
-            ))}
-          {layers.evidence &&
-            (evidence.status === "error" ? (
-              <span className="text-danger">Stored inputs could not load: {evidence.error}</span>
-            ) : evidence.data ? (
+              <MapCanvas
+                districts={districts.data}
+                risk={riskById}
+                incidents={layers.incidents ? incidents.data : null}
+                evidence={layers.evidence ? evidence.data : null}
+                layers={layers}
+                route={route}
+                drawing={drawing && tab === "route"}
+                selectedAreaId={areaId}
+                placePoint={placePoint}
+                focus={focus}
+                onAreaClick={(id, at) => {
+                  setSelected(null);
+                  setClicked({ areaId: id, ...at });
+                  setPlace({ area: id });
+                  setTab("place");
+                }}
+                onFeatureClick={(p, at) => setSelected({ p, at })}
+                onRouteClick={(at) => setRoute((r) => (r.length >= 200 ? r : [...r, [Math.round(at.lon * 1e5) / 1e5, Math.round(at.lat * 1e5) / 1e5]]))}
+                onView={(b) => setView(snap(b))}
+                onBasemap={setBasemap}
+                onFail={setMapFailed}
+              />
+            )}
+            {drawing && tab === "route" && (
+              <p className="pointer-events-none absolute top-2 left-2 rounded-control border border-line bg-surface/95 px-2 py-1 text-micro text-ink" role="status">
+                <Crosshair className="mr-1 inline size-3.5" aria-hidden="true" />
+                Drawing a manual route: click to add points
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-micro text-ink-3" aria-live="polite">
+            {layers.incidents &&
+              (incidents.status === "error" ? (
+                <span className="text-danger">Incidents could not load: {incidents.error}</span>
+              ) : incidents.data ? (
+                <span>
+                  {incidents.data.features.length} incident record
+                  {incidents.data.features.length === 1 ? "" : "s"} in view
+                  {incidents.data.truncated ? " (more exist: zoom in)" : ""}
+                </span>
+              ) : (
+                <span>Loading incidents…</span>
+              ))}
+            {layers.evidence &&
+              (evidence.status === "error" ? (
+                <span className="text-danger">Stored inputs could not load: {evidence.error}</span>
+              ) : evidence.data ? (
+                <span>
+                  {evidence.data.features.length} stored input
+                  {evidence.data.features.length === 1 ? "" : "s"} in view
+                </span>
+              ) : (
+                <span>Loading stored inputs…</span>
+              ))}
+            {riskApi.data && (
               <span>
-                {evidence.data.features.length} stored input{evidence.data.features.length === 1 ? "" : "s"} in view
+                Districts: {riskApi.data.counts.assessed} with a current assessment, {riskApi.data.counts.expired} expired, {riskApi.data.counts.not_assessed} not
+                assessed
               </span>
-            ) : (
-              <span>Loading stored inputs…</span>
-            ))}
-          {riskApi.data && (
-            <span>
-              Districts: {riskApi.data.counts.assessed} with a current assessment, {riskApi.data.counts.expired} expired, {riskApi.data.counts.not_assessed} not assessed
-            </span>
-          )}
-          {mapFailed && <span className="text-danger">{mapFailed}</span>}
-        </div>
-      </Panel>
+            )}
+            {mapFailed && <span className="text-danger">{mapFailed}</span>}
+          </div>
+        </Panel>
 
-      <div className="flex min-w-0 flex-col gap-5 xl:col-span-4">
-        {selected && <RecordDetail s={selected} onClose={() => setSelected(null)} onCheck={() => choosePoint(selected.at.lat, selected.at.lon)} />}
-        <Panel id="check" title={tab === "place" ? "Place check" : "Route check"} description={tab === "place" ? "Each hazard assessed on its own, with the evidence behind it." : "Records near a line you draw. Never a safety guarantee."}>
+        <Panel id="legend" title="Legend" className="order-5 xl:order-none">
+          <MapLegend />
+        </Panel>
+
+        <Panel
+          id="records-list"
+          title="Records in view"
+          description="The same records as the map markers, as a list. Selecting one opens its details."
+          className="order-6 xl:order-none"
+        >
+          <RecordsList
+            features={[...inView, ...evInView]}
+            unmapped={[...(incidents.data?.unmapped ?? []), ...(evidence.data?.unmapped ?? [])]}
+            loading={(layers.incidents && !incidents.data) || (layers.evidence && !evidence.data)}
+            onSelect={(f) =>
+              setSelected({
+                p: f.properties,
+                at: {
+                  lon: f.geometry.coordinates[0],
+                  lat: f.geometry.coordinates[1],
+                },
+              })
+            }
+          />
+        </Panel>
+      </div>
+
+      <div className="contents xl:flex xl:w-1/3 xl:min-w-0 xl:flex-col xl:gap-5">
+        {selected && (
+          <div className="order-2 xl:order-none">
+            <RecordDetail s={selected} onClose={() => setSelected(null)} onCheck={() => choosePoint(selected.at.lat, selected.at.lon)} />
+          </div>
+        )}
+        <Panel
+          className="order-3 xl:order-none"
+          id="check"
+          title={tab === "place" ? "Place check" : "Route check"}
+          description={tab === "place" ? "Each hazard assessed on its own, with the evidence behind it." : "Records near a line you draw. Never a safety guarantee."}
+        >
           <div role="tablist" aria-label="Check type" className="mb-3 inline-flex rounded-control border border-line p-0.5">
             {(["place", "route"] as const).map((t) => (
               <button
@@ -376,7 +466,13 @@ export function HazardMap() {
                       <MapPin className="size-3.5" aria-hidden="true" /> Check the exact point I clicked instead
                     </Button>
                   )}
-                  <PlaceCheck key={JSON.stringify(place)} query={place} periodFrom={from} periodLabel={PERIODS.find((p) => p.value === period)?.label.toLowerCase()} />
+                  <PlaceCheck
+                    key={JSON.stringify(place)}
+                    query={place}
+                    periodFrom={from}
+                    periodLabel={PERIODS.find((p) => p.value === period)?.label.toLowerCase()}
+                    onStored={riskApi.retry}
+                  />
                 </>
               ) : (
                 <PlaceCheckEmpty />
@@ -386,69 +482,66 @@ export function HazardMap() {
             )}
           </div>
         </Panel>
-      </div>
 
-      <Panel id="layers" title="Layers" description="Only layers backed by Sachet's data are offered." className="xl:col-span-4">
-        <fieldset className="flex flex-col gap-1">
-          <legend className="sr-only">Map layers</legend>
-          {(
-            [
-              ["risk", "District estimate (latest assessment)"],
-              ["boundaries", "District boundaries"],
-              ["incidents", "Incidents and reports"],
-              ["evidence", "Stored inputs (forecasts and model values)"],
-            ] as [keyof MapLayersOn, string][]
-          ).map(([k, label]) => (
-            <label key={k} className="flex min-h-10 cursor-pointer items-center gap-2 text-small text-ink">
-              <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={layers[k]} onChange={(e) => setLayers((l) => ({ ...l, [k]: e.target.checked }))} />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <p className="mt-3 font-mono text-micro text-ink-2">Not available in this build</p>
-        <ul className="mt-1 flex flex-col gap-1.5">
-          {UNAVAILABLE_LAYERS.map((l) => (
-            <li key={l.name} className="text-micro text-ink-3">
-              <span className="text-ink-2">{l.name}</span>: {l.reason}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-micro text-ink-3">No heatmaps or interpolated surfaces are drawn: the records are too sparse for that to mean anything.</p>
-      </Panel>
+        <Panel id="layers" title="Layers" description="Only layers backed by Sachet's data are offered." className="order-4 xl:order-none">
+          <fieldset className="flex flex-col gap-1">
+            <legend className="sr-only">Map layers</legend>
+            {(
+              [
+                ["risk", "District estimate (latest assessment)"],
+                ["boundaries", "District boundaries"],
+                ["incidents", "Incidents and reports"],
+                ["evidence", "Stored inputs (forecasts and model values)"],
+              ] as [keyof MapLayersOn, string][]
+            ).map(([k, label]) => (
+              <label key={k} className="flex min-h-10 cursor-pointer items-center gap-2 text-small text-ink">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--accent)]"
+                  checked={layers[k]}
+                  onChange={(e) => setLayers((l) => ({ ...l, [k]: e.target.checked }))}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <p className="mt-3 font-mono text-micro text-ink-2">Not available in this build</p>
+          <ul className="mt-1 flex flex-col gap-1.5">
+            {UNAVAILABLE_LAYERS.map((l) => (
+              <li key={l.name} className="text-micro text-ink-3">
+                <span className="text-ink-2">{l.name}</span>: {l.reason}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-micro text-ink-3">No heatmaps or interpolated surfaces are drawn: the records are too sparse for that to mean anything.</p>
+        </Panel>
 
-      <Panel id="legend" title="Legend" className="xl:col-span-8">
-        <MapLegend />
-      </Panel>
-
-      <Panel id="records-list" title="Records in view" description="The same records as the map markers, as a list. Selecting one opens its details." className="xl:col-span-8">
-        <RecordsList
-          features={[...inView, ...evInView]}
-          unmapped={[...(incidents.data?.unmapped ?? []), ...(evidence.data?.unmapped ?? [])]}
-          loading={(layers.incidents && !incidents.data) || (layers.evidence && !evidence.data)}
-          onSelect={(f) => setSelected({ p: f.properties, at: { lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] } })}
-        />
-      </Panel>
-
-      <Panel id="district-list" title="All districts" description="Every district with Sachet's latest estimate. Choose one for a place check." className="xl:col-span-4">
-        {!districts.data || !riskApi.data ? (
-          riskApi.status === "error" ? (
-            <ErrorState title="District estimates could not load" onRetry={riskApi.retry} compact>
-              {riskApi.error}
-            </ErrorState>
+        <Panel
+          id="district-list"
+          title="All districts"
+          description="Every district with Sachet's latest estimate. Choose one for a place check."
+          className="order-7 xl:order-none"
+        >
+          {!districts.data || !riskApi.data ? (
+            riskApi.status === "error" ? (
+              <ErrorState title="District estimates could not load" onRetry={riskApi.retry} compact>
+                {riskApi.error}
+              </ErrorState>
+            ) : (
+              <Skeleton className="h-40 w-full" />
+            )
           ) : (
-            <Skeleton className="h-40 w-full" />
-          )
-        ) : (
-          <details>
-            <summary className="cursor-pointer text-small text-accent">Show the list of {riskApi.data.districts.length} districts</summary>
-            <ul className="mt-2 max-h-96 overflow-auto">
-              {riskApi.data.districts.map((d) => (
-                <DistrictRow key={d.areaId} d={d} onChoose={() => chooseArea(d.areaId)} />
-              ))}
-            </ul>
-          </details>
-        )}
-      </Panel>
+            <details>
+              <summary className="cursor-pointer text-small text-accent">Show the list of {riskApi.data.districts.length} districts</summary>
+              <ul className="mt-2 max-h-96 overflow-auto">
+                {riskApi.data.districts.map((d) => (
+                  <DistrictRow key={d.areaId} d={d} onChoose={() => chooseArea(d.areaId)} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </Panel>
+      </div>
     </div>
   );
 }
@@ -470,7 +563,17 @@ function DistrictRow({ d, onChoose }: { d: DistrictRisk; onChoose: () => void })
   );
 }
 
-function RecordsList({ features, unmapped, loading, onSelect }: { features: MapFeature[]; unmapped: FeaturesResponse["unmapped"]; loading: boolean; onSelect: (f: MapFeature) => void }) {
+function RecordsList({
+  features,
+  unmapped,
+  loading,
+  onSelect,
+}: {
+  features: MapFeature[];
+  unmapped: FeaturesResponse["unmapped"];
+  loading: boolean;
+  onSelect: (f: MapFeature) => void;
+}) {
   if (loading && !features.length) return <Skeleton className="h-24 w-full" />;
   if (!features.length && !unmapped.length)
     return (

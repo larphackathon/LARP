@@ -8,7 +8,7 @@ import type { SummaryView } from "@/lib/sachet-types";
 import { Panel } from "@/components/ui/panel";
 import { PanelSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import { DemoNote } from "@/components/sachet/demo";
+import { DemoBadge, DemoNote } from "@/components/sachet/demo";
 import { RiskBadge } from "@/components/sachet/risk-badge";
 import { Timestamp } from "@/components/sachet/timestamp";
 import { AlertItem, AssessmentItem, EvidenceItem, IncidentItem } from "@/modules/sachet/records";
@@ -67,6 +67,7 @@ export function SachetDashboard() {
                     driven by {HAZARD_LABEL[d.assessments.highest.hazardType] ?? d.assessments.highest.hazardType}
                     {d.assessments.highest.area ? `, ${d.assessments.highest.area}` : ""}
                   </span>
+                  {d.assessments.highest.isDemo && <DemoBadge />}
                 </span>
               ) : (
                 <RiskBadge level="insufficient_data" />
