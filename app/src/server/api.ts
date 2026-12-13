@@ -55,3 +55,15 @@ export function parseParams<T extends z.ZodType>(schema: T, params: URLSearchPar
 export const Lat = z.coerce.number().min(-90).max(90);
 export const Lon = z.coerce.number().min(-180).max(180);
 export const Ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
+
+/** ISO 3166-1 alpha-3, or an OWID aggregate code such as OWID_WRL. */
+export const CountryCode = z
+  .string()
+  .toUpperCase()
+  .regex(/^([A-Z]{3}|OWID_[A-Z]{3,4})$/, "ISO 3166-1 alpha-3 code or OWID_WRL");
+
+/** Comma-separated country codes, 1 to 12, de-duplicated. */
+export const CountryList = z
+  .string()
+  .transform((s) => [...new Set(s.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean))])
+  .pipe(z.array(CountryCode).min(1).max(12));
