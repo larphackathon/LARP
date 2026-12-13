@@ -8,6 +8,7 @@ import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import type { AreaCollection } from "./map-canvas";
+import { AreaAssessment } from "@/modules/sachet/area-assessment";
 
 const MapCanvas = dynamic(() => import("./map-canvas").then((m) => m.MapCanvas), {
   ssr: false,
@@ -58,7 +59,9 @@ export function HazardMap() {
             </div>
             <div>
               <dt className="font-mono text-micro text-ink-3">Hazard assessment</dt>
-              <dd className="text-ink-2">Not assessed yet. The risk engine is added in the next stage, so no level is shown.</dd>
+              <dd className="mt-1">
+                <AreaAssessment key={selected.id} areaId={selected.id} />
+              </dd>
             </div>
             <div>
               <dt className="font-mono text-micro text-ink-3">Boundary source</dt>

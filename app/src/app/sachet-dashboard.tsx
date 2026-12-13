@@ -79,15 +79,20 @@ export function SachetDashboard() {
       {d.demo.records > 0 && (
         <DemoNote className="xl:col-span-12">
           This prototype holds {d.demo.records} fictional records so the workflow can be shown. They are marked DEMO wherever they appear and never describe a real event,
-          measurement or warning. Live hazard data is added in the next stage.
+          measurement or warning.
         </DemoNote>
       )}
 
       <Panel
         id="hazards"
         title="Hazard assessments"
-        description="One assessment per hazard, never averaged. The rule-based risk engine is added in the next stage; until then only the seeded example appears."
+        description="One assessment per hazard, never averaged. Pick a district on the hazard map for its full breakdown and evidence."
         className="xl:col-span-7"
+        actions={
+          <Link href="/map" className={LINK}>
+            Assess a district
+          </Link>
+        }
       >
         {d.assessments.latest.length ? (
           <ul>{d.assessments.latest.map((a) => <AssessmentItem key={a.id} a={a} />)}</ul>
@@ -108,7 +113,7 @@ export function SachetDashboard() {
           <ul>{d.evidence.map((e) => <EvidenceItem key={e.id} e={e} />)}</ul>
         ) : (
           <EmptyState title="No evidence stored yet" icon={Radio}>
-            Ingestion from live sources is added in the next stage.
+            Nothing has been ingested yet. Assessing a district on the hazard map fetches and stores its inputs.
           </EmptyState>
         )}
       </Panel>
