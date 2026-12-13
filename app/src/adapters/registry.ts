@@ -7,6 +7,7 @@ import { noaaGmlCo2 } from "./noaa-gml";
 import { openMeteoAirQuality, openMeteoArchive, openMeteoFlood, openMeteoForecast, openMeteoGeocoding } from "./open-meteo";
 import { owid } from "./owid";
 import { placeholderAdapter } from "./shared/define";
+import { hansenGfc, jrcGsw, nasaGibs } from "./tiles";
 import type { DataAdapter, SourceHealth } from "./shared/types";
 
 /**
@@ -14,7 +15,7 @@ import type { DataAdapter, SourceHealth } from "./shared/types";
  * registry becomes a placeholder that reports why it is not connected. DISABLED_SOURCES switches
  * any source off without a code change (independent provider activation).
  */
-const OPERATIONAL: DataAdapter[] = [openMeteoForecast, openMeteoArchive, openMeteoAirQuality, openMeteoFlood, openMeteoGeocoding, nasaPower, nasaGistemp, noaaGmlCo2, owid];
+const OPERATIONAL: DataAdapter[] = [openMeteoForecast, openMeteoArchive, openMeteoAirQuality, openMeteoFlood, openMeteoGeocoding, nasaPower, nasaGistemp, noaaGmlCo2, owid, nasaGibs, hansenGfc, jrcGsw];
 
 function build(): Map<string, DataAdapter> {
   const env = serverEnv();
