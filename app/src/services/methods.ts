@@ -18,7 +18,9 @@ export type MethodId =
   | "correlation"
   | "temporal_aggregation"
   | "ranking"
-  | "insight_rules";
+  | "insight_rules"
+  | "area_weighted_mean"
+  | "hotspot_screening";
 
 export interface MethodDoc {
   id: MethodId;
@@ -182,6 +184,28 @@ export const METHODS: Record<MethodId, MethodDoc> = {
       "A rule detects a statistical pattern. It does not establish a cause, and it is not a warning or forecast.",
       "Thresholds are conventions chosen for transparency, not scientific significance tests.",
     ],
+  },
+  area_weighted_mean: {
+    id: "area_weighted_mean",
+    name: "Area-weighted mean of grid points",
+    what: "The mean of the sample grid points inside a region, each weighted by the cosine of its latitude, because a degree of longitude covers less ground towards the poles.",
+    assumptions: ["Each grid point represents the cell around it; the 15° sample grid is coarse."],
+    missing: "Points without a value are left out. A region needs at least two points with values; otherwise the nearest point within 1,200 km is shown and labelled as such.",
+    limitations: [
+      "A 15° grid cannot resolve small countries, coasts or mountains. It is a global overview, not a local value.",
+    ],
+  },
+  hotspot_screening: {
+    id: "hotspot_screening",
+    name: "Hotspot screening flags",
+    what: "Grid points that cross a published threshold (IMD heat wave 40 °C, IMD heavy rain 64.5 mm/day, WHO 2021 PM2.5 interim target 3, 37.5 µg/m³) are flagged, and neighbouring flagged points are grouped into one area.",
+    assumptions: ["The thresholds are applied to modelled forecast values, not to station observations."],
+    missing: "A rule whose input layer is unavailable is reported as not run. Rules that need keyed sources (fires, deforestation alerts) are listed as unavailable.",
+    limitations: [
+      "A flag is a screening signal for a closer look. It is not an official warning or alert.",
+      "IMD thresholds were defined for Indian plains stations; elsewhere they are used only as a fixed reference.",
+    ],
+    reference: { label: "WHO global air quality guidelines (2021)", url: "https://www.who.int/publications/i/item/9789240034228" },
   },
 };
 
