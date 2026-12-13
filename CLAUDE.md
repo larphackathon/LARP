@@ -3,7 +3,7 @@
 An evidence-first, configuration-driven climate intelligence web app. There is one core platform, and each
 event subtopic is a config file in `/topics`. Read `docs/architecture.md` before you make large changes.
 
-Status: Phase 0 docs complete. The app shell and design system (Prompt 02) are in `app/`, with no live data or AI yet. See `docs/roadmap.md`.
+Status: Phase 0 docs complete. The app shell and design system (Prompt 02) and the climate data engine (Prompt 03, keyless sources; see `docs/data-engine.md` and `app/docs/implementation-report.md`) are in `app/`. No AI yet. See `docs/roadmap.md`.
 
 ## Non-negotiable rules
 
@@ -56,11 +56,11 @@ Status: Phase 0 docs complete. The app shell and design system (Prompt 02) are i
 - Commands must work on Windows, so use npm scripts rather than bash-only scripts.
 - Target WCAG 2.2 AA. Colour must never be the only carrier of meaning.
 
-## Commands (planned, available after Phase 1)
+## Commands (run in `app/`)
 
-- `npm run dev | build | lint | typecheck | test | test:e2e`
-- `npm run topic:check <id>`: validate a topic config and ping its sources
-- `npm run health`: report each data source's status
+- Available: `npm run dev | build | lint | typecheck | test`
+- Source status: `GET /api/health` (add `?probe=1` to send one small real request per source)
+- Planned: `npm run test:e2e`, `npm run topic:check <id>` (validate a topic config and ping its sources)
 
 ## Topic activation (target: 20 minutes)
 

@@ -6,7 +6,14 @@ been checked.
 
 ## Strategy
 
-- **Live, per-request (Phase 2):** Open-Meteo, NASA POWER, OpenAQ.
+- **Operational now (Prompt 03, keyless):** Open-Meteo Forecast, Historical Weather, Air Quality, Flood and
+  Geocoding; NASA POWER; NASA GISTEMP v4; NOAA GML Mauna Loa CO₂; Our World in Data (Global Carbon Budget and
+  Ember data). Each answered one real request on 13 Dec 2026; the responses are saved in
+  `app/test/fixtures/` and the adapters are tested against them.
+- **Placeholders that make no request:** OpenAQ, NASA FIRMS, NOAA NCEI, Global Forest Watch and the direct Ember
+  API need keys; Copernicus CDS/ADS, Earth Engine and NASA GRACE are batch-only. The data engine is described in
+  `data-engine.md`.
+- **Live, per-request (Phase 2, original plan):** Open-Meteo, NASA POWER, OpenAQ.
 - **Live or cached (Phase 3):** NASA FIRMS, NOAA NCEI.
 - **Batch only, precomputed (Phase 7):** Copernicus CDS/ADS, Copernicus Data Space, Google Earth Engine.
 - **Regional only:** NOAA NWS (`api.weather.gov`), used only if a US region is chosen.
@@ -25,8 +32,35 @@ been checked.
 | [Copernicus Data Space](https://documentation.dataspace.copernicus.eu/Quotas.html) (Sentinel) | Satellite imagery and processing | observed | Account, OAuth clients | Sentinel Hub: 300 requests/min, 10,000 processing units/month; openEO: 12/min; 4 concurrent downloads | Not verified | Global |
 | [Google Earth Engine](https://developers.google.com/earth-engine/guides/noncommercial_tiers) | Planetary-scale raster analysis | depends on dataset | Registered Cloud project + service account | Noncommercial tiers since 27 Apr 2026: Community 150 EECU-hours/month; Contributor 1,000 (billing account needed); Partner up to 100,000 (by application). Over quota, the project is slowed, not cut off | Commercial use is paid; each dataset has its own terms | Global |
 
-Not verified yet, so not used: NASA GIBS imagery tiles, NASA Earthdata (CMR, AppEEARS), and Open-Meteo's
-historical and air-quality endpoints.
+## Verified on 13 Dec 2026 (Prompt 03)
+
+| Source | Gives | Data kind | Auth | Rate limits | Licence and attribution | Coverage and update | Real request |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Open-Meteo Historical Weather](https://open-meteo.com/en/docs/historical-weather-api) | Daily reanalysis | modelled | None | Shared free tier (above) | CC BY 4.0; ERA5 is Copernicus | ERA5 0.25° from 1940, ERA5-Land 0.1° from 1950, IFS 9 km from 2017; recent days from IFS until ERA5 arrives | 429 first (hourly limit on a shared IP: `x-ratelimit-limit: 5000`, window 3600 s), then 200 |
+| [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) | PM2.5, PM10, NO₂, O₃, European AQI | modelled / forecast | None | Shared free tier | CC BY 4.0; must credit the CAMS data provider and Open-Meteo | CAMS global 0.4° (~45 km, every 12 h); Europe 0.1° (~11 km, every 24 h) | 200 |
+| [Open-Meteo Flood](https://open-meteo.com/en/docs/flood-api) | Simulated river discharge | modelled / forecast | None | Shared free tier | CC BY 4.0; GloFAS (Copernicus) | GloFAS v4, 5 km, 1984 to 7 months ahead; nearest modelled river may be the wrong one | 200 |
+| [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) | Place search | n/a | None | Shared free tier | GeoNames, CC BY | Global gazetteer | 200 |
+| [NASA GISTEMP v4](https://data.giss.nasa.gov/gistemp/) | Global land-ocean temperature anomaly | historical | None | None published | Cite GISTEMP Team (2026) and Lenssen et al. (2024) | Monthly from 1880, base 1951–1980, updated about the 10th | 200, data to Nov 2026 |
+| [NOAA GML Mauna Loa CO₂](https://gml.noaa.gov/ccgg/trends/data.html) | Monthly mean CO₂ | observed | None | None published | Free; cite Lan (NOAA/GML) and Keeling (Scripps) | One station (19.5362° N, 155.5763° W, 3,397 m), from March 1958, monthly | 200, data to Oct 2026 |
+| [Our World in Data](https://ourworldindata.org/about) | National CO₂ (Global Carbon Budget), electricity share and intensity (Ember) | historical | None | None published | CC BY 4.0; upstream GCB and Ember CC BY 4.0 (from OWID metadata) | Countries and world, yearly | 200 for every chart used |
+| [Ember API](https://ember-energy.org/data/api) | Electricity data | historical | API key on request | Not published | CC BY 4.0 | Global | Not requested (no key) |
+| [Global Forest Watch Data API](https://data-api.globalforestwatch.org/) | Tree cover loss and more | observed | Account + API key, 1-year expiry, Origin header | Not published | Per dataset | Global 30 m | Not requested (no key) |
+| [NASA GRACE-FO (PO.DAAC)](https://podaac.jpl.nasa.gov/dataset/TELLUS_GRFO_L3_CSR_RL06.3_LND_v04) | Water-equivalent thickness anomaly | observed | Earthdata Login for downloads | Bulk files | NASA open data | 1° monthly grids from June 2018, netCDF | Not requested (batch job later) |
+
+Findings from the real requests:
+
+- NASA POWER returns `-999` for days not yet processed (12 Dec on 13 Dec) and for solar radiation from about a
+  week back. The adapter stores them as `null` with a flag.
+- Our World in Data's `csvType=filtered` export carries a country's last value forward to the newest year and
+  labels it with that year (`__original_year` column). The adapter uses `csvType=full` and refuses any export
+  with that column. Two chart slugs redirect (`co2-emissions-per-capita` to `co-emissions-per-capita`,
+  `share-electricity-renewables` to `electricity-mix?...`); the adapter uses the final URLs.
+- Open-Meteo applies limits per IP and warns that hosts such as Vercel may hit them earlier. Our cache and token
+  bucket keep repeat requests off the provider, but a shared host can still be limited.
+- IEA: access and redistribution terms not verified; not integrated. Ember via OWID covers electricity.
+
+Not verified yet, so not used: NASA GIBS imagery tiles, NASA Earthdata (CMR, AppEEARS), biodiversity datasets
+(none researched yet), and the national meteorological services.
 
 ## Adapter contract
 

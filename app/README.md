@@ -1,7 +1,8 @@
 # Climate Intelligence Platform: app
 
-The Next.js application for the platform described in `../CLAUDE.md` and `../docs/`. This build is the
-application shell and design system (Prompt 02). It connects to no data source or AI provider yet.
+The Next.js application for the platform described in `../CLAUDE.md` and `../docs/`. It holds the application
+shell and design system (Prompt 02) and the climate data engine (Prompt 03): keyless providers behind server
+routes, every value a validated provenance record. No AI provider is connected yet.
 
 ## Run it
 
@@ -13,10 +14,13 @@ npm run dev        # http://localhost:3000
 npm run build      # production build
 npm run lint
 npm run typecheck
+npm test           # Vitest, against recorded provider responses; never calls a live API
 ```
 
-No environment variables are needed for this build. `.env.example` lists the names later phases will use.
-Copy it to `.env.local`; never commit real keys.
+No environment variables are needed: every operational source is keyless. `.env.example` lists the optional
+keys (each keeps its source a labelled placeholder while empty) and `DISABLED_SOURCES`. Copy it to
+`.env.local`; never commit real keys. The server must be able to reach the provider hosts listed in
+`docs/implementation-report.md`.
 
 ## Where things are
 
@@ -24,13 +28,18 @@ Copy it to `.env.local`; never commit real keys.
 | --- | --- |
 | `src/app/*` | One folder per route; see `docs/routes.md` |
 | `src/config/navigation.ts` | Route and navigation registry |
-| `src/core/` | Data kinds, provenance record type, indicator and source catalogues |
+| `src/core/` | Data kinds, provenance schema (Zod), indicator catalogue, source registry, units, validation |
+| `src/adapters/` | One adapter per provider, plus `shared/` (cache, resilience, record builder) and `registry.ts` |
+| `src/services/` | Climate service (source choice, fallbacks, validation) and aggregation |
+| `src/app/api/` | Route handlers: observations, conditions, geocode, sources, health, indicators |
+| `test/` | Vitest suites and `fixtures/` (real responses recorded on 13 Dec 2026) |
 | `src/components/shell/` | Sidebar, header, drawer, search, notices, theme |
 | `src/components/ui/` | Reusable components; see `docs/design-system.md` and `/design-system` |
 | `src/modules/` | Dashboard modules |
-| `src/lib/sample-data.ts` | The only sample data; always rendered with a "Sample data" badge |
+| `src/lib/sample-data.ts` | The only sample data, used by the analytics page's chart preview and the design system; always labelled "Sample data" |
 
 ## Data honesty
 
-There is no live data in this build. Indicator cards show "Unavailable". The one chart uses unitless sample
-values, labelled "Sample data" and hatched. Source facts come from `../docs/data-sources.md`.
+Values come only from provider responses. Each shows its kind, valid time, source attribution and freshness;
+missing values are `null` and shown as unavailable. Air quality is the CAMS model (labelled Modelled) because
+OpenAQ has no key. See `../docs/data-engine.md`.
