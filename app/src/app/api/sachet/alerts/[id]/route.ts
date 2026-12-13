@@ -1,5 +1,9 @@
-import { sachetGetById } from "@/server/sachet-api";
-import { getAlert } from "@/services/sachet/records";
+import { z } from "zod";
+import { json } from "@/server/api";
+import { sachetAction, sachetRead } from "@/server/sachet-api";
+import { AlertPatchInput, getAlertDetail, updateDraft } from "@/services/sachet/alerts/service";
 
-/** GET /api/sachet/alerts/:id */
-export const GET = sachetGetById(getAlert, "alert");
+/** GET: one alert with evidence, freshness, geography, validation, deliveries and history. PATCH: edit a draft. */
+export const GET = sachetRead(z.object({}).strict(), async ({ ctx, params }) => json(await getAlertDetail(params.id, ctx)));
+
+export const PATCH = sachetAction(AlertPatchInput, async ({ body, ctx, params }) => json(await updateDraft(params.id, body, ctx)));

@@ -50,8 +50,12 @@ export interface IncidentQuery {
   limit: number;
 }
 
+/**
+ * Public rule: verified records, dataset records, and the fictional seed examples (origin "demo"). Reports
+ * typed into the prototype (origin "community_report") stay hidden until a verifier decides (Prompt 5).
+ */
 function publicIncidentFilter() {
-  return or(inArray(t.incidents.verificationStatus, ["verified"]), inArray(t.incidents.origin, ["historical_dataset", "curated"]), eq(t.incidents.isDemo, true));
+  return or(inArray(t.incidents.verificationStatus, ["verified"]), inArray(t.incidents.origin, ["historical_dataset", "curated"]), and(eq(t.incidents.isDemo, true), eq(t.incidents.origin, "demo")));
 }
 
 async function incidentViews(rows: (typeof t.incidents.$inferSelect)[]): Promise<IncidentView[]> {
@@ -131,20 +135,36 @@ export interface AlertView {
   expiresAt: string;
   clearedAt: string | null;
   supersedesId: string | null;
+  // Prompt 5 governance fields
+  submittedAt: string | null;
+  rejectedAt: string | null;
+  decisionReason: string | null;
+  cancelledAt: string | null;
+  clearedReason: string | null;
+  expiredAt: string | null;
+  contentHash: string | null;
+  createdAt: string;
   targets: { id: string; name: string }[];
   evidence: { incidentId: string | null; riskAssessmentId: string | null; evidenceRecordId: string | null }[];
   isDemo: true;
   notice: string;
 }
 
-export async function listAlerts(q: { state?: string; limit: number }): Promise<AlertView[]> {
+/** Alert states anyone may see (ARCHITECTURE §8 viewer column): active demo alerts and their history. */
+export const PUBLIC_ALERT_STATES = ["active", "expired", "cleared"] as const;
+
+export async function listAlerts(q: { state?: string; states?: readonly string[]; limit: number }): Promise<AlertView[]> {
   const db = await getDb();
   const rows = await db
     .select()
     .from(t.alerts)
-    .where(q.state ? eq(t.alerts.state, q.state) : undefined)
+    .where(and(q.state ? eq(t.alerts.state, q.state) : undefined, q.states ? inArray(t.alerts.state, [...q.states]) : undefined))
     .orderBy(desc(t.alerts.createdAt))
     .limit(q.limit);
+  return alertViews(rows);
+}
+
+export async function alertViewsOf(rows: (typeof t.alerts.$inferSelect)[]): Promise<AlertView[]> {
   return alertViews(rows);
 }
 
@@ -176,6 +196,14 @@ async function alertViews(rows: (typeof t.alerts.$inferSelect)[]): Promise<Alert
     expiresAt: iso(r.expiresAt)!,
     clearedAt: iso(r.clearedAt),
     supersedesId: r.supersedesId,
+    submittedAt: iso(r.submittedAt),
+    rejectedAt: iso(r.rejectedAt),
+    decisionReason: r.decisionReason,
+    cancelledAt: iso(r.cancelledAt),
+    clearedReason: r.clearedReason,
+    expiredAt: iso(r.expiredAt),
+    contentHash: r.contentHash,
+    createdAt: iso(r.createdAt)!,
     targets: targets.filter((x) => x.alertId === r.id).map((x) => ({ id: x.areaId, name: names.get(x.areaId) ?? "Unknown area" })),
     evidence: evidence.filter((x) => x.alertId === r.id).map((x) => ({ incidentId: x.incidentId, riskAssessmentId: x.riskAssessmentId, evidenceRecordId: x.evidenceRecordId })),
     isDemo: true,
@@ -441,7 +469,7 @@ export async function dashboardSummary(now = Date.now()): Promise<SummaryView> {
       unverifiedHidden: unverified.filter((r) => !r.demo).reduce((a, r) => a + r.n, 0),
       latest: await listIncidents({ limit: 5 }),
     },
-    alerts: { byState: Object.fromEntries(alertCounts.map((r) => [r.state, r.n])), latest: await listAlerts({ limit: 3 }) },
+    alerts: { byState: Object.fromEntries(alertCounts.map((r) => [r.state, r.n])), latest: await listAlerts({ limit: 3, states: PUBLIC_ALERT_STATES }) },
     assessments: { latest: assessments.filter((a) => !a.expired || a.isDemo).slice(0, 8), highest: top ? { level: top.level, hazardType: top.hazardType, area: top.area?.name ?? null } : null },
     evidence: await listEvidence({ limit: 6 }, now),
     sources: { total: sourceCounts.reduce((a, r) => a + r.n, 0), byConnection: Object.fromEntries(sourceCounts.map((r) => [r.c, r.n])) },

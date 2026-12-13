@@ -19,6 +19,12 @@ const LIMITS = {
   tiles: { burst: 300, perSecond: 10 },
   /** Assistant messages: each can trigger several model and tool calls (6 a minute, burst 6) */
   assistant: { burst: 6, perSecond: 0.1 },
+  /** Sachet governance actions (verify, draft, approve, simulate...): 30 a minute, burst 30 */
+  action: { burst: 30, perSecond: 0.5 },
+  /** Public report intake: 5 per 10 minutes per IP (Prompt 5) */
+  report: { burst: 5, perSecond: 1 / 120 },
+  /** Demo sign-in attempts (access-code guessing): 5, then one every 30 s */
+  login: { burst: 5, perSecond: 1 / 30 },
 } as const;
 
 /** Per-IP limits. Provider budgets are enforced separately per adapter. In-process; moves to KV with the cache. */

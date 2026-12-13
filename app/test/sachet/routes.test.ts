@@ -31,7 +31,9 @@ describe("/api/sachet/summary", () => {
     expect(b.incidents.verified).toBeGreaterThanOrEqual(1);
     expect(b.incidents.unverifiedDemo).toBe(1);
     expect(b.demo.label).toBe(DEMO_RECORD_LABEL);
-    expect(b.alerts.latest[0].notice).toBe(ALERT_DEMO_NOTICE);
+    // Prompt 5: the public summary counts drafts but lists only active and historical demo alerts
+    expect(b.alerts.byState.draft).toBe(1);
+    expect(b.alerts.latest.every((a: { state: string; notice: string }) => ["active", "expired", "cleared"].includes(a.state) && a.notice === ALERT_DEMO_NOTICE)).toBe(true);
     expect(b.evidence.every((e: { stale: boolean; isDemo: boolean }) => e.isDemo)).toBe(true);
   }, 60_000);
 
@@ -106,7 +108,11 @@ describe("/api/sachet/alerts, sources, evidence, assessments", () => {
     const { GET } = await import("@/app/api/sachet/alerts/route");
     const b = await (await GET(req("/api/sachet/alerts"))).json();
     expect(b.notice).toBe(ALERT_DEMO_NOTICE);
-    expect(b.alerts[0]).toMatchObject({ state: "draft", isDemo: true, notice: ALERT_DEMO_NOTICE, targets: [{ id: CHITWAN }] });
+    // Prompt 5: drafts are internal; the public list holds active and historical alerts only
+    expect(b.view).toBe("public");
+    expect(b.alerts.some((a: { state: string }) => a.state === "draft")).toBe(false);
+    const { listAlerts } = await import("@/services/sachet/records");
+    expect((await listAlerts({ limit: 5 }))[0]).toMatchObject({ state: "draft", isDemo: true, notice: ALERT_DEMO_NOTICE, targets: [{ id: CHITWAN }] });
     expect((await GET(req("/api/sachet/alerts?state=sent"))).status).toBe(400);
     const one = await import("@/app/api/sachet/alerts/[id]/route");
     expect((await one.GET(req("/x"), ctx(stableUuid("none")))).status).toBe(404);

@@ -96,3 +96,42 @@ export const TIER_LABEL: Record<string, string> = {
   watch: "Watch · be prepared",
   warning: "Warning · act now",
 };
+
+// ---------- Prompt 5: governance wording (docs/sachet/ALERT_GOVERNANCE.md, NOTIFICATION_SIMULATION.md) ----------
+
+/** Persistent indicator on every alert creation, review, approval, delivery and history surface (P5 §7D). */
+export const DEMO_MODE_NOTICE = "DEMO MODE — No real emergency messages are sent.";
+/** The only wording used for a successful simulation. Never "delivered to residents" (P5 §7E). */
+export const SIMULATED_SUCCESS_TEXT = "Simulated delivery completed for the demonstration audience. No message left the system.";
+export const SIMULATED_FAILURE_TEXT = "Simulated delivery failed for the demonstration audience. No message left the system.";
+/** Prefix rendered in front of every alert preview, so a screenshot cannot be mistaken for a real warning. */
+export const ALERT_PREVIEW_PREFIX = "[DEMO – SIMULATED ALERT, NOT AN OFFICIAL WARNING]";
+/** Shown on demo sign-in: this is not production authentication (P5 §2B). */
+export const DEMO_AUTH_NOTICE = "Demo sign-in with fictional accounts. Not production authentication: a real deployment needs an identity provider.";
+/** Shown where no curated, cited safety action exists for a hazard (P5 §8A). */
+export const NO_APPROVED_ACTION_TEXT =
+  "No approved safety action is available for this hazard in Sachet's curated library. Sachet does not write its own safety instructions.";
+
+/** Highest tier last. A user allowed to approve one tier is not allowed to approve a higher one. */
+export const TIER_ORDER = ["advisory", "watch", "warning"] as const;
+
+/** Which alert hazard categories a report category can support (a mismatch blocks the alert as a contradiction). */
+export const REPORT_TO_HAZARDS: Record<string, string[]> = {
+  wildlife: ["wildlife"],
+  flood: ["flood"],
+  landslide: ["landslide"],
+  fire: ["fire"],
+  smoke: ["fire", "air_quality"],
+  heavy_rain: ["rain", "flood", "landslide"],
+  other_environmental: ["other_environmental"],
+};
+
+export const ROLE_LABEL: Record<string, string> = {
+  viewer: "Viewer",
+  reporter: "Reporter",
+  verifier: "Verifier",
+  author: "Alert author",
+  approver: "Alert approver",
+  operator: "System operator",
+  admin: "Administrator",
+};

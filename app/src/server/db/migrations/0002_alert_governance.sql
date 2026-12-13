@@ -86,3 +86,10 @@ $$;--> statement-breakpoint
 CREATE TRIGGER alert_targets_lock BEFORE INSERT OR UPDATE OR DELETE ON alert_targets FOR EACH ROW EXECUTE FUNCTION sachet_alert_children_lock();--> statement-breakpoint
 CREATE TRIGGER alert_actions_lock BEFORE INSERT OR UPDATE OR DELETE ON alert_actions FOR EACH ROW EXECUTE FUNCTION sachet_alert_children_lock();--> statement-breakpoint
 CREATE TRIGGER alert_evidence_lock BEFORE INSERT OR UPDATE OR DELETE ON alert_evidence FOR EACH ROW EXECUTE FUNCTION sachet_alert_children_lock();
+--> statement-breakpoint
+-- 4. Source row for reports typed into this prototype's report form (insert-only, like the seed).
+INSERT INTO "data_sources" ("id", "name", "provider", "source_type", "source_url", "description", "licence", "attribution", "update_frequency", "enabled", "connection")
+VALUES ('sachet-reports', 'Sachet prototype reports', 'Sachet (this project)', 'community_reports', NULL,
+  'Reports typed into this prototype''s report form by the public or demo accounts. Unverified until a demo verifier decides. Demonstration data, not an operational reporting channel.',
+  'Submitted to this prototype; no reuse licence', 'Report submitted to the Sachet prototype (DEMO)', NULL, true, 'demo')
+ON CONFLICT ("id") DO NOTHING;
