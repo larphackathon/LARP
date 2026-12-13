@@ -548,6 +548,35 @@ describe("demo delivery, expiry and visibility", () => {
   });
 });
 
+describe("delivery fails closed in the service", () => {
+  it("refuses a broken demo configuration and a real channel, records the refusal, and changes nothing", async () => {
+    const { simulateDelivery } = await import("@/services/sachet/alerts/service");
+    const { loadActor } = await import("@/server/session");
+    const { newCtx } = await import("@/services/sachet/audit");
+    const id = await approvedAlert({ incidentIds: [verified] });
+    const actor = await loadActor(userId("approver"));
+    await expect(simulateDelivery(id, { simulateFailure: "none" }, newCtx(actor), { config: { mode: "live" } })).rejects.toMatchObject({ status: 503, code: "invalid_demo_configuration" });
+    await expect(simulateDelivery(id, { simulateFailure: "none" }, newCtx(actor), { channel: "sms" })).rejects.toMatchObject({ status: 403, code: "real_transport_refused" });
+    const db = await getDb();
+    expect(await db.select().from(t.demoDeliveries).where(sql`alert_id = ${id}`)).toHaveLength(0);
+    expect((await (await detail(id, "approver")).json()).alert.state).toBe("approved");
+    expect((await auditFor(id)).filter((x) => x.action === "simulation.refused" && x.outcome === "refused")).toHaveLength(2);
+  });
+
+  it("a full simulated delivery through the route makes no network request", async () => {
+    const http = await import("node:http");
+    const https = await import("node:https");
+    const spies = [vi.spyOn(globalThis, "fetch"), vi.spyOn(http.default, "request"), vi.spyOn(https.default, "request")];
+    try {
+      const id = await approvedAlert({ incidentIds: [verified] });
+      expect((await act(id, "simulate-delivery", "approver")).status).toBe(200);
+      for (const s of spies) expect(s).not.toHaveBeenCalled();
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------
 describe("audit and monitoring", () => {
   it("audit rows cannot be updated, deleted or truncated, and there is no audit write route", async () => {

@@ -39,7 +39,9 @@ beforeAll(async () => {
   const { resetServerEnv } = await import("@/server/env");
   resetServerEnv();
   await resetDb();
-});
+  // Open, migrate and seed here, so the first test's 5 s budget is not spent on database start-up under load
+  await getDb();
+}, 60_000);
 afterAll(async () => {
   await resetDb();
   vi.unstubAllGlobals();
