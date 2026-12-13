@@ -66,3 +66,51 @@ Status: Phase 0 docs complete. The app shell and design system (Prompt 02) and t
 
 Copy the nearest topic file, pick indicators and sources from the catalogues, write the info panels and AI
 instructions with citations, run `npm run topic:check <id>`, set `ACTIVE_TOPIC`, then deploy a preview.
+
+## Climate domains
+
+The platform serves three domains. Name the domain a task belongs to before you start.
+
+- **Weather:** current conditions, forecasts, history, temperature, rain, humidity, wind, pressure, heat,
+  drought, extreme rain and storms. A forecast is never an observation.
+- **Air quality:** PM2.5, PM10, NO2, O3, SO2, CO, stations and AQI scales. A concentration is not an AQI, and
+  an AQI is shown only with its named scale.
+- **Agriculture:** soil moisture and properties, irrigation, evapotranspiration, frost and heat stress, growing
+  degree days, NDVI and crop-specific risk. Advice depends on crop, stage, soil and place, and never replaces
+  local agronomists.
+
+## Project skills (`.claude/skills/`)
+
+Skills load on their own when a task matches their description. Use the smallest set that fits, and read a
+skill before you start work in its area.
+
+| Task | Skills |
+| --- | --- |
+| Weather dashboard or feature | `weather-intelligence`, `climate-data-validation`, `climate-visualisation-and-mapping`, plus `climate-api-integration` if data access changes |
+| AQI dashboard or feature | `air-quality-intelligence`, `climate-data-validation`, `climate-science-and-source-verification` |
+| Farming feature or recommendation | `agricultural-intelligence`, `climate-risk-assessment`, `climate-science-and-source-verification` |
+| Choosing a new data source | `climate-data-research`, then `climate-api-integration` |
+| Cross-domain insights, hotspots, alerts | `climate-risk-assessment`, `climate-data-validation` |
+| Maps, charts, legends | `climate-visualisation-and-mapping` |
+| UI text, info panels, AI prompts or answers with science in them | `climate-science-and-source-verification` |
+| Whole-app review, competition or demo readiness | `climate-project-quality-and-demo` |
+
+Plugins and connectors are optional helpers (see `docs/claude-code-environment.md`). Use Context7 or official
+docs for current library APIs, and Playwright to check UI changes in a browser. Chat connectors such as
+AccuWeather and Tomorrow.io are for looking things up in chat only. Never copy their values into the app,
+its fixtures or its docs as data.
+
+## Workflow
+
+1. Read the relevant docs and skills, and search for an existing component, service or adapter before you
+   add one.
+2. Work on a feature branch and keep each PR to one concern. Other work runs in parallel on other branches.
+3. Run `npm run lint`, `npm run typecheck` and (once it exists) `npm run test` in `app/`, and report the
+   real results.
+4. Check UI changes in a browser at phone and desktop widths.
+5. Update `docs/` and `docs/decisions.md` when behaviour or a decision changes.
+
+## Competition priorities
+
+Work in this order: data honesty (kind, time, source, stale state), a stable demo path for weather, AQI and
+farming, security (no exposed keys), accessibility, then new features.

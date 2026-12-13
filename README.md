@@ -30,3 +30,4 @@ the assistant. Everything else needs no keys.
 - [docs/geospatial.md](docs/geospatial.md): map layers, sources, licences, methods and limits
 - [docs/roadmap.md](docs/roadmap.md): phases, gates, open questions
 - [docs/decisions.md](docs/decisions.md): architecture decision log
+- [docs/claude-code-environment.md](docs/claude-code-environment.md): Claude Code skills, plugins and connectors for this repo
