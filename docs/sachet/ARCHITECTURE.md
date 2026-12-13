@@ -338,6 +338,15 @@ log, and blocked shortcuts (self-approval, unverified report → alert, out-of-s
 - Details: [HAZARD_INTELLIGENCE.md](HAZARD_INTELLIGENCE.md), [RISK_METHODOLOGY.md](RISK_METHODOLOGY.md),
   [DATA_SOURCES.md](DATA_SOURCES.md).
 
+## 11. Implemented in Prompt 5 (13 Dec 2026)
+
+Alert governance and the simulated notification path: signed session and demo sign-in, a single `authorize()`
+policy, public report intake, the verification workflow, the alert state machine with tiers, separation of
+duties, a content hash and database content lock, district geofencing, an (empty) cited safety-guidance library,
+the demo delivery adapter, append-only audit triggers (migration 0002) and the alert centre, report, review-queue,
+ops and login pages. See [ALERT_GOVERNANCE.md](ALERT_GOVERNANCE.md),
+[INCIDENT_VERIFICATION.md](INCIDENT_VERIFICATION.md), [NOTIFICATION_SIMULATION.md](NOTIFICATION_SIMULATION.md)
+and [SECURITY_REVIEW.md](SECURITY_REVIEW.md); decisions 040–049.
 ## 11. Implemented in Prompt 4 (13 Dec 2026)
 
 - Pages: `/map` (hazard map with layers, legend, records list, place check with a "Why this level?" panel,

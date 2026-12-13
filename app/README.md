@@ -66,6 +66,13 @@ runs in memory. With `DATABASE_URL` (Supabase or any Postgres) nothing is change
 | `GET /api/sachet/assess?area=\|lat=&lon=` | Per-hazard assessments for a district or a point in Nepal, with evidence, missing inputs, confidence, expiry and a summary naming the driver |
 | `GET /api/sachet/assessments/:id` | One stored assessment |
 | `POST /api/sachet/ingest` | Bearer `INGEST_SECRET`. Ingests and assesses districts (default Chitwan, Kathmandu); `npm run ingest` calls it on the running server |
+| `GET/POST/DELETE /api/sachet/session` | Current session; demo sign-in (`userId`, optional `accessCode`); sign-out |
+| `POST /api/sachet/reports` and `GET` | Anonymous report intake (always unverified); review queue (signed in) |
+| `GET /api/sachet/reports/:id`, `POST /:id/verification` | Report with duplicates and history; verifier decision |
+| `POST /api/sachet/alerts`, `PATCH /:id` | Create or edit a draft (author) |
+| `POST /api/sachet/alerts/:id/{submit,withdraw,approve,reject,cancel,simulate-delivery,clear}` | Alert workflow; see `docs/sachet/ALERT_GOVERNANCE.md`. Delivery is DEMO only |
+| `GET/POST /api/sachet/safety-actions` | Cited guidance library (ships empty; admin adds) |
+| `GET /api/sachet/system/health`, `GET /api/sachet/audit` | Operator health and audit log |
 | `GET /api/sachet/map/features?layer=incidents\|evidence&bbox=w,s,e,n&from=&to=&hazard=&status=&limit=` | GeoJSON for the map view: record type, hazard, time and its label, source, verification or freshness, DEMO label; records without coordinates in `unmapped` |
 | `GET /api/sachet/map/risk` | Every district's latest representative-point assessment state: highest current level and drivers, `expired` or `not_assessed` (never "low") |
 | `POST /api/sachet/route` `{coordinates: [[lon,lat],…], bufferKm?}` | Manual route exposure check per hazard (records within or near the buffer with location uncertainty, district assessments, stored inputs and freshness). Read-only; never calls a route safe |
@@ -95,6 +102,8 @@ Bad input returns 400 with the failing fields, an unknown id 404, and a database
 | `src/modules/sachet/` | Sachet UI pieces: records, map symbols and legend, place check, route check, dashboard panels |
 | `src/ai/tools/sachet.ts` | Read-only Sachet tools for the assistant |
 | `src/components/sachet/` | Risk badge, DEMO marking, status and verification badges, timestamps |
+| `src/server/session.ts`, `src/server/authz.ts` | Sachet session cookie and the `authorize()` policy |
+| `src/services/sachet/alerts/`, `delivery/demo.ts` | Alert state machine, validation, geofence; demo-only delivery adapter |
 | `src/core/sachet.ts` | Sachet's fixed wording (DEMO labels, level meanings) |
 | `test/` | Vitest suites and `fixtures/` (real responses recorded on 13 Dec 2026) |
 | `src/components/shell/` | Sidebar, header, drawer, search, notices, theme |

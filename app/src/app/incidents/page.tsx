@@ -4,6 +4,7 @@ import { findNavItem } from "@/config/navigation";
 import { PageContainer, PageHeader } from "@/components/ui/page";
 import { PanelSkeleton } from "@/components/ui/skeleton";
 import { IncidentList } from "./incident-list";
+import { ReviewQueue } from "./review-queue";
 import { IncidentTimeline } from "./timeline";
 
 const page = findNavItem("/incidents");
@@ -14,6 +15,7 @@ export default function IncidentsPage() {
     <PageContainer>
       <PageHeader item={page} />
       <div className="flex flex-col gap-5">
+        <ReviewQueue />
         <Suspense fallback={<PanelSkeleton lines={5} />}>
           <IncidentTimeline />
         </Suspense>

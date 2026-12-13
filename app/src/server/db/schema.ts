@@ -44,6 +44,13 @@ export const ALERT_STATES = ["draft", "pending_approval", "approved", "active", 
 export const DELIVERY_STATUSES = ["queued", "simulated_sent", "simulated_failed"] as const;
 export const RUN_STATUSES = ["running", "ok", "partial", "failed"] as const;
 export const SEVERITY_REPORTED = ["minor", "moderate", "severe", "unknown"] as const;
+/** Prompt 5: how a safety action's wording relates to its source (docs/sachet/ALERT_GOVERNANCE.md §7). */
+export const GUIDANCE_KINDS = ["official", "general_preparedness"] as const;
+export const CURATION_STATUSES = ["approved", "retired"] as const;
+/** Prompt 5: outcome of an audited action. "refused" is a fail-closed safety refusal (e.g. delivery). */
+export const AUDIT_OUTCOMES = ["ok", "denied", "failed", "refused"] as const;
+/** The only delivery adapter that exists. There is deliberately no other value (NOTIFICATION_SIMULATION.md). */
+export const DELIVERY_ADAPTER = "demo" as const;
 
 const inList = (col: string, values: readonly string[]) => sql.raw(`${col} in (${values.map((v) => `'${v}'`).join(", ")})`);
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "string" });
@@ -91,6 +98,8 @@ export const users = pgTable(
     approvalTierMax: text("approval_tier_max"),
     /** Always true in the MVP: there are no real accounts. No email, phone or password is stored. */
     isDemo: boolean("is_demo").notNull().default(true),
+    /** Prompt 5: false revokes every permission at the next request (role and scopes are read from here, never the cookie) */
+    active: boolean("active").notNull().default(true),
     createdAt: createdAt(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -281,8 +290,24 @@ export const safetyActions = pgTable(
     reviewedAt: ts("reviewed_at"),
     active: boolean("active").notNull().default(true),
     createdAt: createdAt(),
+    // Prompt 5 (additive): provenance and curation fields for the cited library
+    title: text("title"),
+    audience: text("audience"),
+    context: text("context"),
+    /** The body that published the source wording */
+    authority: text("authority"),
+    /** BCP 47 tag of `text`. Nepali wording goes in text_ne only when it is the source's own wording */
+    language: text("language").notNull().default("en"),
+    /** official: the issuing authority's own wording; general_preparedness: other cited guidance */
+    guidanceKind: text("guidance_kind").notNull().default("general_preparedness"),
+    curationStatus: text("curation_status").notNull().default("approved"),
+    createdBy: uuid("created_by").references(() => users.id),
   },
-  () => [check("safety_hazard_ck", inList("hazard_type", HAZARD_TYPES))],
+  () => [
+    check("safety_hazard_ck", inList("hazard_type", HAZARD_TYPES)),
+    check("safety_guidance_kind_ck", inList("guidance_kind", GUIDANCE_KINDS)),
+    check("safety_curation_ck", inList("curation_status", CURATION_STATUSES)),
+  ],
 );
 
 export const alerts = pgTable(
@@ -304,8 +329,18 @@ export const alerts = pgTable(
     clearedAt: ts("cleared_at"),
     clearedBy: uuid("cleared_by").references(() => users.id),
     supersedesId: uuid("supersedes_id").references((): AnyPgColumn => alerts.id),
-    /** Hash of the approved content; set at approval and checked on every later change */
+    /** Hash of the reviewed content: set when submitted for approval, checked at approval and at simulated delivery */
     contentHash: text("content_hash"),
+    // Prompt 5 (additive): who decided what, and why. The full history is in audit_events.
+    submittedAt: ts("submitted_at"),
+    rejectedAt: ts("rejected_at"),
+    rejectedBy: uuid("rejected_by").references(() => users.id),
+    /** Reason given with the latest approval, rejection or cancellation */
+    decisionReason: text("decision_reason"),
+    cancelledAt: ts("cancelled_at"),
+    cancelledBy: uuid("cancelled_by").references(() => users.id),
+    clearedReason: text("cleared_reason"),
+    expiredAt: ts("expired_at"),
     /** Always true in the MVP. There is no path that sends a real message. */
     isDemo: boolean("is_demo").notNull().default(true),
     createdAt: createdAt(),
@@ -386,8 +421,21 @@ export const demoDeliveries = pgTable(
     failureReason: text("failure_reason"),
     note: text("note").notNull().default("DEMO – no message sent"),
     createdAt: createdAt(),
+    // Prompt 5 (additive)
+    /** One simulation run groups one row per target area */
+    runId: uuid("run_id"),
+    adapter: text("adapter").notNull().default(DELIVERY_ADAPTER),
+    /** Aggregate demonstration audience, e.g. "Demonstration audience: Chitwan District (area target, no recipients)" */
+    audienceLabel: text("audience_label"),
+    attemptedAt: ts("attempted_at"),
+    completedAt: ts("completed_at"),
+    requestedBy: uuid("requested_by").references(() => users.id),
   },
-  () => [check("demo_channel_ck", sql`channel = 'demo'`), check("demo_status_ck", inList("status", DELIVERY_STATUSES))],
+  () => [
+    check("demo_channel_ck", sql`channel = 'demo'`),
+    check("demo_status_ck", inList("status", DELIVERY_STATUSES)),
+    check("demo_adapter_ck", sql`adapter = 'demo'`),
+  ],
 );
 
 /** Feed heartbeat and history (the prompt's "system health / feed status" entity). */
@@ -409,7 +457,7 @@ export const ingestionRuns = pgTable(
   (t) => [index("ingestion_source_idx").on(t.sourceId, t.startedAt), check("ingestion_status_ck", inList("status", RUN_STATUSES))],
 );
 
-/** Append-only. No update or delete path in code; Prompt 5 adds a trigger that rejects both. */
+/** Append-only. No update or delete path in code, and migration 0002 adds triggers that reject UPDATE, DELETE and TRUNCATE. */
 export const auditEvents = pgTable(
   "audit_events",
   {
@@ -423,6 +471,10 @@ export const auditEvents = pgTable(
     detail: jsonb("detail").notNull().default(sql`'{}'::jsonb`),
     at: ts("at").notNull().defaultNow(),
     createdAt: createdAt(),
+    // Prompt 5 (additive)
+    outcome: text("outcome").notNull().default("ok"),
+    /** Correlates the events of one request */
+    requestId: text("request_id"),
   },
-  (t) => [index("audit_entity_idx").on(t.entity, t.entityId), index("audit_at_idx").on(t.at)],
+  (t) => [index("audit_entity_idx").on(t.entity, t.entityId), index("audit_at_idx").on(t.at), check("audit_outcome_ck", inList("outcome", AUDIT_OUTCOMES))],
 );

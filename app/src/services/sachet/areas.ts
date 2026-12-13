@@ -94,3 +94,48 @@ export async function areaNames(): Promise<Map<string, string>> {
   const rows = await db.select({ id: areas.id, name: areas.name }).from(areas);
   return new Map(rows.map((r) => [r.id, r.name]));
 }
+
+// ---------- Prompt 5: area hierarchy for scope checks and geofencing ----------
+
+export interface AreaNode {
+  id: string;
+  name: string;
+  level: string;
+  parentId: string | null;
+  geometry: unknown;
+  bbox: [number, number, number, number] | null;
+}
+
+let indexCache: { at: number; map: Map<string, AreaNode> } | null = null;
+
+/** Every area with its geometry, cached for 10 minutes (85 rows today; boundaries change only by migration). */
+export async function areaIndex(): Promise<Map<string, AreaNode>> {
+  if (indexCache && Date.now() - indexCache.at < 600_000) return indexCache.map;
+  const db = await getDb();
+  const rows = await db.select().from(areas);
+  const map = new Map(rows.map((r) => [r.id, { id: r.id, name: r.name, level: r.level, parentId: r.parentId, geometry: r.geometry, bbox: summary(r).bbox }]));
+  indexCache = { at: Date.now(), map };
+  return map;
+}
+
+/** Tests only. */
+export function resetAreaIndex() {
+  indexCache = null;
+}
+
+/** Parent, grandparent, ... up to the country. Stops on a cycle. */
+export function ancestorsOf(index: Map<string, AreaNode>, id: string): string[] {
+  const out: string[] = [];
+  let cur = index.get(id)?.parentId ?? null;
+  while (cur && !out.includes(cur) && out.length < 10) {
+    out.push(cur);
+    cur = index.get(cur)?.parentId ?? null;
+  }
+  return out;
+}
+
+/** Scope references for authorize(). Unknown ids are left out (and so can never be authorised). */
+export async function areaRefs(ids: string[]): Promise<{ id: string; ancestors: string[] }[]> {
+  const index = await areaIndex();
+  return ids.filter((id) => index.has(id)).map((id) => ({ id, ancestors: ancestorsOf(index, id) }));
+}

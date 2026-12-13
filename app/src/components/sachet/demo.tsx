@@ -1,5 +1,5 @@
 import { FlaskConical, Megaphone } from "lucide-react";
-import { ALERT_DEMO_NOTICE, DEMO_RECORD_LABEL } from "@/core/sachet";
+import { ALERT_DEMO_NOTICE, DEMO_MODE_NOTICE, DEMO_RECORD_LABEL } from "@/core/sachet";
 import { cn } from "@/lib/cn";
 
 /**
@@ -37,6 +37,18 @@ export function AlertDemoNotice({ className }: { className?: string }) {
     <div role="note" className={cn("sample-hatch flex items-start gap-2 rounded-control border border-warning/45 px-3 py-2", className)}>
       <Megaphone className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <p className="text-small font-medium text-ink">{ALERT_DEMO_NOTICE}</p>
+    </div>
+  );
+}
+
+/** Prompt 5: persistent indicator on every alert creation, review, approval, delivery and history surface. */
+export function DemoModeBanner({ className }: { className?: string }) {
+  return (
+    <div role="note" className={cn("sample-hatch flex items-start gap-2 rounded-control border-2 border-warning/60 px-3 py-2", className)}>
+      <FlaskConical className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+      <p className="text-small font-semibold text-ink">
+        {DEMO_MODE_NOTICE} <span className="font-normal text-ink-2">{ALERT_DEMO_NOTICE}</span>
+      </p>
     </div>
   );
 }
