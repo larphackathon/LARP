@@ -42,12 +42,13 @@ export function toAIError(err: unknown, signal?: AbortSignal): AIError {
   const e = (err && typeof err === "object" ? err : {}) as Json;
   const name = String(e.name ?? "");
   const status = num(e.status) ?? num(e.httpStatus) ?? num(e.code);
-  const msg = String(e.message ?? "").toLowerCase();
+  // Used only to classify the error; the provider body is never shown or logged.
+  const msg = `${String(e.message ?? "")} ${typeof e.body === "string" ? e.body.slice(0, 2000) : ""}`.toLowerCase();
   if (name === "AbortError" || name.includes("Timeout") || msg.includes("timed out") || msg.includes("deadline")) {
     return new AIError("timeout", "Gemini took too long to answer.", true);
   }
   if (status === 429) return new AIError("rate_limited", "Gemini's rate limit for this API key was reached.", true, retryAfter(e));
-  if (status === 401 || status === 403) return new AIError("auth", "Gemini refused the API key. Check GEMINI_API_KEY and its project.");
+  if (status === 401 || status === 403 || msg.includes("api_key_invalid") || msg.includes("api key not valid")) return new AIError("auth", "Gemini refused the API key. Check GEMINI_API_KEY and its project.");
   if (status === 404 && msg.includes("interaction")) return new AIError("state_expired", "The earlier part of this conversation has expired at Gemini.");
   if (status === 404) return new AIError("invalid_request", "The configured Gemini model was not found. Check GEMINI_MODEL.");
   if (status === 400) {

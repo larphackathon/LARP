@@ -6,7 +6,6 @@ import { usageSnapshot } from "@/ai/usage";
 import { aiConfig } from "@/config/ai";
 import { json, rateLimited, tooMany } from "@/server/api";
 
-export const dynamic = "force-dynamic";
 
 /** GET /api/assistant/status: whether the assistant is connected, which model, limits and usage. Never the key. */
 export async function GET(req: Request) {

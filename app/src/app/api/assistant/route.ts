@@ -9,7 +9,6 @@ import { aiConfig } from "@/config/ai";
 import { crossSite, owner, withCookie } from "@/server/assistant";
 import { apiError, rateLimited } from "@/server/api";
 
-export const dynamic = "force-dynamic";
 
 const Body = z
   .object({

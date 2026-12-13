@@ -3,7 +3,7 @@
 An evidence-first, configuration-driven climate intelligence web app. There is one core platform, and each
 event subtopic is a config file in `/topics`. Read `docs/architecture.md` before you make large changes.
 
-Status: Phase 0 docs complete. The app shell and design system (Prompt 02) and the climate data engine (Prompt 03, keyless sources; see `docs/data-engine.md` and `app/docs/implementation-report.md`) are in `app/`. The command center, historical analytics, geographic comparison and insights (Prompt 04; statistics in `app/src/services/stats.ts`, methods in `methods.ts`) are built on it. The map workspace (Prompt 05; layers in `app/src/config/map-layers.ts`, see `docs/geospatial.md`) uses MapLibre and a tile proxy. No AI yet; `/api/analysis` returns Gemini-ready summaries. See `docs/roadmap.md`.
+Status: Phase 0 docs complete. The app shell and design system (Prompt 02) and the climate data engine (Prompt 03, keyless sources; see `docs/data-engine.md` and `app/docs/implementation-report.md`) are in `app/`. The command center, historical analytics, geographic comparison and insights (Prompt 04; statistics in `app/src/services/stats.ts`, methods in `methods.ts`) are built on it. The map workspace (Prompt 05; layers in `app/src/config/map-layers.ts`, see `docs/geospatial.md`) uses MapLibre and a tile proxy. The Gemini assistant (Prompt 06; `app/src/ai/`, see `docs/assistant.md`) answers through read-only tools and needs `GEMINI_API_KEY`. See `docs/roadmap.md`.
 
 ## Non-negotiable rules
 

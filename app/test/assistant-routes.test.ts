@@ -198,6 +198,11 @@ describe("Gemini stream parser", () => {
       throw Object.assign(new Error("Too Many Requests"), { status: 429 });
     });
     expect(e3.error?.code).toBe("rate_limited");
+    // Shape of the real response to an invalid key (checked against the live API with a fake key)
+    const e4 = await run(() => {
+      throw Object.assign(new Error("API error occurred"), { name: "BadRequestError", status: 400, body: '{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}' });
+    });
+    expect(e4.error?.code).toBe("auth");
   });
 
   it("keeps only http(s) citation links", async () => {

@@ -16,7 +16,7 @@ import { RegionPanel } from "./region-panel";
 import { HotspotDetail, HotspotList } from "./hotspot-panel";
 import { GeoSearch, type SearchHit } from "./geo-search";
 import type { MapViewProps, RenderLayer } from "./map-view";
-import type { BoundariesResponse, ClientLayer, CountriesResponse, GridResponse, HotspotsResponse, LayersResponse, Readout, RegionContext, Selection } from "./map-types";
+import type { BoundariesResponse, ClientLayer, CountriesResponse, GridResponse, HotspotsResponse, LayersResponse, Readout, Selection } from "./map-types";
 
 const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
   ssr: false,
@@ -26,7 +26,7 @@ const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), {
 const DEFAULT_LAYERS = ["grid-temperature"];
 const MAX_RASTERS = 3;
 
-export function GeoWorkspace({ onAsk }: { onAsk?: (ctx: RegionContext) => void }) {
+export function GeoWorkspace() {
   const params = useSearchParams();
   const layersApi = useApi<LayersResponse>("/api/map/layers");
   const boundariesApi = useApi<BoundariesResponse>("/api/map/boundaries");
@@ -229,7 +229,7 @@ export function GeoWorkspace({ onAsk }: { onAsk?: (ctx: RegionContext) => void }
           {selectedHotspot ? (
             <HotspotDetail h={selectedHotspot} />
           ) : selection ? (
-            <RegionPanel key={`${selection.mode}-${selection.iso3}-${selection.lat}-${selection.lon}`} selection={selection} onAsk={onAsk} />
+            <RegionPanel key={`${selection.mode}-${selection.iso3}-${selection.lat}-${selection.lon}`} selection={selection} />
           ) : (
             <EmptyState title="Choose a place" icon={MapPin} compact>
               Click the map, search a country or a town, or type coordinates. The panel then lists the values we have there, each with its kind, time and source.

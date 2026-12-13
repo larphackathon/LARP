@@ -1,6 +1,7 @@
 "use client";
 
 import { formatTime, formatValue } from "@/lib/format";
+import { AskAssistantButton } from "@/components/ui/ask-assistant";
 import { KindBadge } from "@/components/ui/kind-badge";
 import type { Hotspot, HotspotsResponse } from "./map-types";
 
@@ -93,6 +94,16 @@ export function HotspotDetail({ h }: { h: Hotspot }) {
         </a>
       )}
       <p className="font-mono text-micro text-ink-3">Evidence records: {h.evidence.join(", ")}</p>
+      <AskAssistantButton
+        label="Ask about this hotspot"
+        question="Explain this hotspot: what was measured, how reliable is it, and what does it mean (and not mean) for people in the area?"
+        context={() => ({
+          type: "hotspot",
+          page: "/geographic",
+          title: `${h.rule.name}, ${h.location.name}`,
+          data: { rule: h.rule, location: h.location, points: h.points.slice(0, 8), indicator: h.indicator, measurement: h.measurement, period: h.period, source: h.source, kind: h.kind, resolution: h.resolution, freshness: h.freshness, limitations: h.limitations, evidence: h.evidence.slice(0, 8) },
+        })}
+      />
     </div>
   );
 }

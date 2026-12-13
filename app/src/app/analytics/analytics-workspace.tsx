@@ -14,7 +14,9 @@ import { SeasonalChart } from "@/components/charts/seasonal-chart";
 import { ChartContainer } from "@/components/ui/chart-container";
 import { Label, Select, TextInput } from "@/components/ui/controls";
 import { EvidencePanel } from "@/components/ui/evidence-panel";
+import { AskAssistantButton } from "@/components/ui/ask-assistant";
 import { KindBadge } from "@/components/ui/kind-badge";
+import { thin } from "@/ai/context";
 import { Panel } from "@/components/ui/panel";
 import { useCountryNames } from "@/components/workspace/filter-bar";
 import { describeRange, rangeFor, useWorkspace } from "@/components/workspace/workspace-context";
@@ -190,7 +192,43 @@ export function AnalyticsWorkspace() {
         title={`${ind.name}${ds.scope === "point" && location ? ` at ${location.name.split(",")[0]}` : ""}: ${RES_LABEL[res].toLowerCase()} values`}
         description={`${ind.explanation} Unit: ${unit}. Drag the handles under the chart to zoom into a period.`}
         className="xl:col-span-12"
-        actions={ok[0] && <KindBadge kind={ok[0].records[0].kind} />}
+        actions={
+          ok[0] && (
+            <div className="flex flex-wrap items-center gap-2">
+              <KindBadge kind={ok[0].records[0].kind} />
+              {state === "ready" && (
+                <AskAssistantButton
+                  label="Ask about this chart"
+                  question="Explain what is happening in this chart, and what the data can and cannot tell us."
+                  context={() => ({
+                    type: "chart",
+                    page: "/analytics",
+                    title: `${ind.name}, ${RES_LABEL[res].toLowerCase()} values, ${describeRange(range)}`,
+                    data: {
+                      indicator: ind.code,
+                      name: ind.name,
+                      unit,
+                      resolution: res,
+                      period: describeRange(range),
+                      series: ok.map((l) => ({
+                        label: l.label,
+                        kind: l.records[0]?.kind,
+                        source: `${l.records[0]?.source.attribution ?? ""} (${l.records[0]?.source.datasetId ?? ""})`,
+                        place: l.records[0]?.location.name ?? l.records[0]?.location.country ?? null,
+                        values: thin(l.records.map((r) => ({ t: r.time.validFrom.slice(0, 10), v: r.value === null ? null : Math.round(r.value * 1000) / 1000 })), 60),
+                        latest: l.analysis?.latest ?? null,
+                        trend: l.analysis && "perDecade" in l.analysis.trend ? { perDecade: l.analysis.trend.perDecade, stdError: l.analysis.trend.perDecadeStdError, pValue: l.analysis.trend.pValue, significant: l.analysis.trend.significant } : (l.analysis?.trend ?? null),
+                        summary: l.analysis ? { mean: l.analysis.summary.mean, min: l.analysis.summary.min, max: l.analysis.summary.max, n: l.analysis.summary.n } : null,
+                        recordIds: thin(l.records.map((r) => r.id), 8),
+                      })),
+                      trendShown: showTrend,
+                    },
+                  })}
+                />
+              )}
+            </div>
+          )
+        }
       >
         {state === "ready" && <ChartLegend items={legend} />}
         <div className="mt-2">

@@ -3,7 +3,6 @@ import { conversations } from "@/ai";
 import { crossSite, owner } from "@/server/assistant";
 import { apiError, json, rateLimited, tooMany } from "@/server/api";
 
-export const dynamic = "force-dynamic";
 
 const Id = z.string().uuid();
 type Ctx = { params: Promise<{ id: string }> };

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BarChart3, Lightbulb, Scale, MessageSquareText } from "lucide-react";
+import { BarChart3, Lightbulb, Scale } from "lucide-react";
+import { AskAssistantButton } from "@/components/ui/ask-assistant";
 import { useApi } from "@/lib/use-api";
 import { formatTime, formatValue } from "@/lib/format";
 import { KindBadge } from "@/components/ui/kind-badge";
@@ -36,7 +37,7 @@ function Row({ name, value, unit, kind, when, note, source }: { name: string; va
 const UNIT_LABEL: Record<string, string> = { Cel: "°C", "%": "%", "m/s": "m/s", "ug/m3": "µg/m³", "t/{person}": "t per person", "g/(kW.h)": "g/kWh", t: "t" };
 
 /** Regional investigation: what the platform knows at the selected place, every value with its kind, time and source. */
-export function RegionPanel({ selection, onAsk }: { selection: Selection; onAsk?: (ctx: RegionContext) => void }) {
+export function RegionPanel({ selection }: { selection: Selection }) {
   const router = useRouter();
   const { setLocation, setFilters, filters } = useWorkspace();
   const q = selection.mode === "country" && selection.iso3 ? `country=${selection.iso3}` : `lat=${selection.lat}&lon=${selection.lon}`;
@@ -150,10 +151,25 @@ export function RegionPanel({ selection, onAsk }: { selection: Selection; onAsk?
         <Button size="sm" variant="secondary" onClick={() => openIn("/insights")}>
           <Lightbulb className="size-3.5" aria-hidden="true" /> Insights
         </Button>
-        {onAsk && ctx && (
-          <Button size="sm" variant="primary" onClick={() => onAsk(ctx)}>
-            <MessageSquareText className="size-3.5" aria-hidden="true" /> Ask about this region
-          </Button>
+        {ctx && (
+          <AskAssistantButton
+            variant="primary"
+            label="Ask about this region"
+            question={`Investigate ${ctx.region.name}: what does the platform's data show here, and what are the limits of that evidence?`}
+            context={() => ({
+              type: "region",
+              page: "/geographic",
+              title: ctx.region.name,
+              data: {
+                region: ctx.region,
+                countryIndicators: ctx.countryIndicators.map((r) => ({ indicator: r.indicator, name: r.name, value: r.value, unit: r.unit, year: r.year, kind: r.kind, source: r.attribution, recordId: r.recordId })),
+                countryIndicatorsMissing: ctx.countryIndicatorsMissing,
+                gridSummary: ctx.gridSummary.map(({ evidence, ...g }) => ({ ...g, evidence: evidence.slice(0, 3) })),
+                hotspots: ctx.hotspots,
+                notes: ctx.notes,
+              },
+            })}
+          />
         )}
       </div>
       <p className="text-micro text-ink-3">

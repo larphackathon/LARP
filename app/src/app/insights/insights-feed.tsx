@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { useWorkspace } from "@/components/workspace/workspace-context";
 import { useApi } from "@/lib/use-api";
+import { AskAssistantButton } from "@/components/ui/ask-assistant";
 import type { Insight, InsightsResponse, RuleRun } from "@/lib/api-types";
 import { formatTime, formatValue } from "@/lib/format";
 
@@ -76,6 +77,12 @@ function InsightCard({ insight: i }: { insight: Insight }) {
         </a>{" "}
         · dataset {i.source.datasetId} · {i.recordIds.length} record{i.recordIds.length === 1 ? "" : "s"} behind it
       </p>
+      <AskAssistantButton
+        className="mt-3"
+        label="Explain this insight"
+        question="Explain this climate insight: what the numbers show, how unusual it is, and what it does not show."
+        context={() => ({ type: "insight", page: "/insights", title: i.title, data: { ...i, recordIds: i.recordIds.slice(0, 8) } })}
+      />
     </article>
   );
 }
