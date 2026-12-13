@@ -19,3 +19,16 @@ listed; other rows were removed to keep the repository small. No value was edite
 | `owid-co2-per-capita-excerpt.csv` | `https://ourworldindata.org/grapher/co-emissions-per-capita.csv?v=1&csvType=full&useColumnShortNames=true` | 200 |
 | `owid-renewable-share-excerpt.csv` | `https://ourworldindata.org/grapher/electricity-mix.csv?frequency=annual&metric=share_of_generation&source=renewables&v=1&csvType=full&useColumnShortNames=true` | 200 |
 | `owid-renewable-share-filtered-excerpt.csv` | Same chart with `csvType=filtered` | 200. Shows why the adapter uses `csvType=full`: the filtered export carries 2024 values forward and labels them 2025 (`__original_year` column) |
+
+## Added in Prompt 04 (captured 13 Dec 2026, about 07:50 UTC, from a browser on the requester's computer)
+
+Longer real excerpts, so the analysis and insight rules can be tested on enough history. Same rules: header and
+column layout kept, rows outside the stated range removed, no value edited.
+
+| File | Request | Status |
+| --- | --- | --- |
+| `gistemp-glb-full.csv` | `https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv` (whole file, 12,890 bytes) | 200, `last-modified: Wed, 09 Dec 2026 02:45:27 GMT` |
+| `noaa-gml-co2-mm-mlo-2010-excerpt.csv` | `https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv`: comment header and every row from January 2010 | 200 |
+| `owid-co2-per-capita-2005-excerpt.csv` | `https://ourworldindata.org/grapher/co-emissions-per-capita.csv?v=1&csvType=full&useColumnShortNames=true`: BRA, CHN, DEU, IND, KEN, NPL, USA, OWID_WRL, 2005 onward | 200 (231 coded entities in the full file) |
+| `owid-renewable-share-2005-excerpt.csv` | Renewable share chart as above, same countries and years | 200 |
+| `owid-carbon-intensity-2005-excerpt.csv` | `https://ourworldindata.org/grapher/electricity-mix.csv?frequency=annual&metric=carbon_intensity&source=total&v=1&csvType=full&useColumnShortNames=true`, same countries and years | 200 |

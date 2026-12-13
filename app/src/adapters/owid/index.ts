@@ -132,6 +132,51 @@ export function parseOwid(text: string, spec: ChartSpec, country: string, ctx: {
   return out;
 }
 
+/**
+ * Parses every entity with a code in one pass. Used for cross-country views (rankings,
+ * cross-sections, the country list) so a large CSV is parsed once, not once per country.
+ * Rows without a code (continents and income groups in OWID's export) are skipped: they have no
+ * ISO code and their composition is defined by OWID, so they are not presented as countries.
+ */
+export function parseOwidAll(text: string, spec: ChartSpec, ctx: { retrievedAt: string }): Map<string, ProvenanceRecord[]> {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) throw new ProviderError("bad_response", "Empty CSV");
+  const header = splitCsvLine(lines[0]);
+  const ic = header.indexOf("code");
+  if (ic < 0) throw new ProviderError("bad_response", "OWID columns changed (no code column)");
+  const groups = new Map<string, string[]>();
+  for (const line of lines.slice(1)) {
+    const c = splitCsvLine(line)[ic];
+    if (!c || !/^([A-Z]{3}|OWID_[A-Z]{3,4})$/.test(c)) continue;
+    const g = groups.get(c) ?? [];
+    g.push(line);
+    groups.set(c, g);
+  }
+  const out = new Map<string, ProvenanceRecord[]>();
+  for (const [code, rows] of groups) out.set(code, parseOwid([lines[0], ...rows].join("\n"), spec, code, ctx));
+  return out;
+}
+
+const tableMemo = new Map<string, { storedAt: number; table: Map<string, ProvenanceRecord[]> }>();
+
+/** All countries for one OWID indicator, through the adapter's cache, rate limit and breaker. */
+export async function fetchOwidTable(indicator: string): Promise<Map<string, ProvenanceRecord[]>> {
+  const spec = OWID_CHARTS.find((c) => c.indicator === indicator);
+  if (!spec) throw new ProviderError("not_supported", `Our World in Data does not supply ${indicator} here`);
+  const { text, storedAt } = await owid.client.getText(spec.chartUrl);
+  const memo = tableMemo.get(indicator);
+  if (memo && memo.storedAt === storedAt) return memo.table;
+  try {
+    // retrievedAt is when the cached response was fetched from the provider, not when we parsed it.
+    const table = parseOwidAll(text, spec, { retrievedAt: new Date(storedAt).toISOString().replace(/\.\d{3}Z$/, "Z") });
+    tableMemo.set(indicator, { storedAt, table });
+    return table;
+  } catch (e) {
+    if (e instanceof ProviderError) throw e;
+    throw new ProviderError("bad_response", "The provider's response could not be normalised");
+  }
+}
+
 export const owid = defineAdapter({
   id: "owid",
   serves: Object.fromEntries(OWID_CHARTS.map((c) => [c.indicator, ["series", "current"]])),

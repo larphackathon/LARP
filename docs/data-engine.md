@@ -88,8 +88,9 @@ Sources that need credentials or batch jobs get `placeholderAdapter()`: it makes
 ## Aggregation
 
 `src/services/aggregate.ts`: monthly, seasonal (DJF, MAM, JJA, SON) and annual. Sums for precipitation, means
-otherwise. A period gets a value only when at least 80% of its expected inputs are present; otherwise it is
-`null` with a flag stating the count. Records from different sources or kinds are never aggregated together.
+otherwise. A period gets a value only when enough of its expected inputs are present: 80% for daily inputs, and every
+month for monthly inputs (decision 017). Otherwise it is `null` with a flag stating the count. An aggregated
+record is stale only when the series' newest record is stale: old periods are not stale for being old. Records from different sources or kinds are never aggregated together.
 When a provider publishes its own annual figure (GISTEMP), that figure is used instead of computing one.
 
 ## API
@@ -102,9 +103,20 @@ When a provider publishes its own annual figure (GISTEMP), that figure is used i
 | `GET /api/sources` | The source registry joined with runtime health |
 | `GET /api/health` (`?probe=1`) | Runtime status per source; `probe=1` first sends one small real request per probe-capable source |
 | `GET /api/indicators` | The indicator catalogue |
+| `GET /api/analysis?indicator=&mode=&lat=&lon=&country=&from=&to=&aggregate=&source=&baselineFrom=&baselineTo=&window=&records=` | Records plus a server analysis (comparisons, autocorrelation-adjusted trend, moving average, anomalies, outliers, climatology, decomposition, histogram) and a Zod-validated AI-ready summary (`src/services/summary.ts`, schema 1.0) |
+| `GET /api/overview?lat=&lon=&country=` | The command center: every catalogue indicator by family with status (ok, unavailable, pending, needs_place), summary and sparkline |
+| `GET /api/compare?indicator=&countries=` | Latest value per country (OWID), ranked only within the most common latest year |
+| `GET /api/cross-section?x=&y=&year=` | Two OWID indicators across countries for one year, with Pearson r |
+| `GET /api/entities` | Countries (ISO3) and the world aggregate present in the OWID data |
+| `GET /api/insights?countries=&lat=&lon=&place=` | Every insight rule's outcome (flagged, nothing unusual, not run with the reason) and the insights it flagged |
 
 All inputs are validated with Zod. Point series are capped at 3 × 366 days per request. Every public route has
-a per-IP limit of 30 requests a minute (burst 20).
+a per-IP limit of 60 requests a minute (burst 60; one dashboard page fans out to about 15 calls). Provider
+budgets are enforced separately in each adapter.
+
+Statistics live in `src/services/stats.ts` (pure functions) and each method's documentation (what it computes,
+input, assumptions, missing data, limits, reference) in `src/services/methods.ts`, shown in every Source and
+methodology panel.
 
 ## Adding a source
 

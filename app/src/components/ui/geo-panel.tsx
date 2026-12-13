@@ -158,7 +158,7 @@ export function LocationForm({ onDone }: { onDone?: () => void }) {
  * Place-name search through /api/geocode (Open-Meteo Geocoding, GeoNames data). The browser
  * calls only our server. Choosing a result sets the place, its time zone and country.
  */
-export function PlaceSearch({ onDone }: { onDone?: () => void }) {
+export function PlaceSearch({ onDone, onChoose, label = "Search by place name" }: { onDone?: () => void; onChoose?: (l: WorkspaceLocation) => void; label?: string }) {
   const id = useId();
   const { setLocation } = useWorkspace();
   const notify = useToast();
@@ -183,8 +183,15 @@ export function PlaceSearch({ onDone }: { onDone?: () => void }) {
   };
 
   const choose = (p: Place) => {
-    const label = [p.name, p.admin1, p.country].filter(Boolean).join(", ");
-    setLocation({ name: label, lat: p.lat, lon: p.lon, timezone: p.timezone, country: p.countryCode });
+    const name = [p.name, p.admin1, p.country].filter(Boolean).join(", ");
+    const loc = { name, lat: p.lat, lon: p.lon, timezone: p.timezone, country: p.countryCode };
+    if (onChoose) {
+      onChoose(loc);
+      setState({ status: "idle", places: [] });
+      onDone?.();
+      return;
+    }
+    setLocation(loc);
     notify({ tone: "success", title: `Place set to ${p.name}`, body: "Modules now load data for this place." });
     onDone?.();
   };
@@ -193,7 +200,7 @@ export function PlaceSearch({ onDone }: { onDone?: () => void }) {
     <div className="space-y-2">
       <form onSubmit={search} role="search" className="flex gap-2">
         <div className="min-w-0 flex-1">
-          <Label htmlFor={`${id}-q`}>Search by place name</Label>
+          <Label htmlFor={`${id}-q`}>{label}</Label>
           <TextInput id={`${id}-q`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Pokhara" autoComplete="off" />
         </div>
         <Button type="submit" size="sm" variant="secondary" className="self-end" disabled={state.status === "loading"}>

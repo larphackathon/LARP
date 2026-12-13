@@ -28,7 +28,7 @@ export function DateRangePicker({
   const apply = () => {
     if (!from || !to) return setError("Choose both a start and an end date.");
     if (from > to) return setError("The start date must be on or before the end date.");
-    if (from < "1981-01-01") return setError("The earliest planned source (NASA POWER) starts in 1981.");
+    if (from < "1850-01-01") return setError("The earliest record in the platform (GISTEMP) starts in 1880.");
     setError(null);
     onChange({ preset: "custom", from, to });
   };

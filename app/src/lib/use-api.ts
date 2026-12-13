@@ -8,6 +8,35 @@ export type ApiState<T> =
   | { status: "ready"; data: T; error: null }
   | { status: "error"; data: null; error: string };
 
+
+type Outcome<T> = { ok: true; data: T } | { ok: false; error: string };
+
+/**
+ * Responses shared between components for a short time, so two panels asking for the same URL
+ * make one request (several panels on one page often need the same comparison or entity list).
+ * Only successful answers are kept; a retry always goes to the server.
+ */
+const SHARE_MS = 60_000;
+const shared = new Map<string, { at: number; promise: Promise<Outcome<unknown>> }>();
+
+export function getJson<T>(url: string, force = false): Promise<Outcome<T>> {
+  const hit = shared.get(url);
+  if (!force && hit && Date.now() - hit.at < SHARE_MS) return hit.promise as Promise<Outcome<T>>;
+  const promise: Promise<Outcome<unknown>> = fetch(url)
+    .then(async (res) => {
+      const body = await res.json().catch(() => null);
+      if (!res.ok) return { ok: false as const, error: body?.error?.message ?? `The server answered ${res.status}.` };
+      return { ok: true as const, data: body as unknown };
+    })
+    .catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "Request failed." }));
+  shared.set(url, { at: Date.now(), promise });
+  promise.then((o) => {
+    if (!o.ok && shared.get(url)?.promise === promise) shared.delete(url);
+  });
+  if (shared.size > 200) shared.delete(shared.keys().next().value!);
+  return promise as Promise<Outcome<T>>;
+}
+
 type Settled<T> = { key: string; ok: true; data: T } | { key: string; ok: false; error: string };
 
 /**
@@ -24,20 +53,18 @@ export function useApi<T>(url: string | null): ApiState<T> & { retry: () => void
 
   useEffect(() => {
     if (!url || !key) return;
-    const ctrl = new AbortController();
-    fetch(url, { signal: ctrl.signal })
-      .then(async (res) => {
-        const body = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(body?.error?.message ?? `The server answered ${res.status}.`);
-        setSettled({ key, ok: true, data: body as T });
-        setLast(body as T);
-      })
-      .catch((e: unknown) => {
-        if (ctrl.signal.aborted) return;
-        setSettled({ key, ok: false, error: e instanceof Error ? e.message : "Request failed." });
-      });
-    return () => ctrl.abort();
-  }, [url, key]);
+    let cancelled = false;
+    getJson<T>(url, nonce > 0).then((o) => {
+      if (cancelled) return;
+      if (o.ok) {
+        setSettled({ key, ok: true, data: o.data });
+        setLast(o.data);
+      } else setSettled({ key, ok: false, error: o.error });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [url, key, nonce]);
 
   if (!key) return { status: "idle", data: null, error: null, retry };
   if (!settled || settled.key !== key) return { status: "loading", data: last, error: null, retry };
@@ -50,22 +77,14 @@ export function useApiMany<T>(urls: string[]): { loading: boolean; results: ({ o
   const key = urls.join("\n");
   const [settled, setSettled] = useState<{ key: string; results: ({ ok: true; data: T } | { ok: false; error: string })[] } | null>(null);
   useEffect(() => {
-    const ctrl = new AbortController();
+    let cancelled = false;
     const list = key ? key.split("\n") : [];
-    Promise.all(
-      list.map((u) =>
-        fetch(u, { signal: ctrl.signal })
-          .then(async (res) => {
-            const body = await res.json().catch(() => null);
-            if (!res.ok) return { ok: false as const, error: body?.error?.message ?? `The server answered ${res.status}.` };
-            return { ok: true as const, data: body as T };
-          })
-          .catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "Request failed." })),
-      ),
-    ).then((results) => {
-      if (!ctrl.signal.aborted) setSettled({ key, results });
+    Promise.all(list.map((u) => getJson<T>(u))).then((results) => {
+      if (!cancelled) setSettled({ key, results });
     });
-    return () => ctrl.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [key]);
   if (!settled || settled.key !== key) return { loading: true, results: [] };
   return { loading: false, results: settled.results };

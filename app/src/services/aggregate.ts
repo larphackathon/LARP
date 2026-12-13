@@ -55,16 +55,23 @@ export function aggregate(records: ProvenanceRecord[], agg: Aggregation, indicat
     g.recs.push(r);
     groups.set(p.key, g);
   }
+  // Staleness describes whether the dataset is current, so it follows the newest input record.
+  // Old periods are not "stale" just because they are old (every past month fails a per-record age test).
+  const newest = records.reduce((a, b) => (b.time.validFrom > a.time.validFrom ? b : a));
+  const seriesStale = newest.quality.stale;
   const out: ProvenanceRecord[] = [];
   for (const [key, g] of groups) {
     const first = g.recs[0];
     const present = g.recs.map((r) => r.value).filter((v): v is number => typeof v === "number");
     const expected = expectedCount(g.from, g.to, res);
     const completeness = expected ? present.length / expected : 0;
-    const ok = completeness >= MIN_COMPLETENESS;
+    // Monthly inputs must be complete: a year or season missing two months of a seasonal variable
+    // (say November and December for CO₂) would be biased, not just noisier.
+    const minimum = res === "P1M" ? 1 : MIN_COMPLETENESS;
+    const ok = completeness >= minimum;
     const value = ok ? round(isSum ? present.reduce((a, b) => a + b, 0) : present.reduce((a, b) => a + b, 0) / present.length, 3) : null;
     const resolution = agg === "monthly" ? "P1M" : agg === "annual" ? "P1Y" : "P3M";
-    const method = `${isSum ? "sum" : "mean"} of ${present.length} of ${expected} expected ${res === "P1D" ? "daily" : "monthly"} values (${Math.round(completeness * 100)}% complete; minimum ${MIN_COMPLETENESS * 100}%)`;
+    const method = `${isSum ? "sum" : "mean"} of ${present.length} of ${expected} expected ${res === "P1D" ? "daily" : "monthly"} values (${Math.round(completeness * 100)}% complete; minimum ${minimum * 100}%)`;
     out.push({
       ...first,
       id: stableId([first.source.providerId, first.indicator.code, agg, key, first.location.lat, first.location.lon, first.location.country]),
@@ -77,7 +84,7 @@ export function aggregate(records: ProvenanceRecord[], agg: Aggregation, indicat
         ...first.quality,
         flags: [...new Set(g.recs.flatMap((r) => r.quality.flags))].concat(ok ? [] : [`incomplete period: ${method}`]),
         validation: [],
-        stale: g.recs.some((r) => r.quality.stale),
+        stale: seriesStale,
       },
       uncertainty: undefined,
       derivedFrom: g.recs.map((r) => r.id),

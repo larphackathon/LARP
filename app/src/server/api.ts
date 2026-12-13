@@ -8,13 +8,13 @@ import { TokenBucket } from "@/adapters/shared/resilience";
  */
 const buckets = new Map<string, TokenBucket>();
 
-/** 30 requests per minute per IP, burst 20. In-process; moves to KV with the cache. */
+/** 60 requests per minute per IP, burst 60 (a dashboard page fans out to about 15 calls). Provider budgets are enforced separately per adapter. In-process; moves to KV with the cache. */
 export function rateLimited(req: Request): boolean {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
   let b = buckets.get(ip);
   if (!b) {
     if (buckets.size > 10_000) buckets.clear();
-    b = new TokenBucket(20, 0.5);
+    b = new TokenBucket(60, 1);
     buckets.set(ip, b);
   }
   return !b.tryTake();
@@ -55,3 +55,15 @@ export function parseParams<T extends z.ZodType>(schema: T, params: URLSearchPar
 export const Lat = z.coerce.number().min(-90).max(90);
 export const Lon = z.coerce.number().min(-180).max(180);
 export const Ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
+
+/** ISO 3166-1 alpha-3, or an OWID aggregate code such as OWID_WRL. */
+export const CountryCode = z
+  .string()
+  .toUpperCase()
+  .regex(/^([A-Z]{3}|OWID_[A-Z]{3,4})$/, "ISO 3166-1 alpha-3 code or OWID_WRL");
+
+/** Comma-separated country codes, 1 to 12, de-duplicated. */
+export const CountryList = z
+  .string()
+  .transform((s) => [...new Set(s.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean))])
+  .pipe(z.array(CountryCode).min(1).max(12));
