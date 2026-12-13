@@ -82,7 +82,7 @@ export function IndicatorExplorer() {
       <Panel
         id="results"
         title={`${results.length} of ${INDICATORS.length} indicators`}
-        description="Definitions from the shared indicator catalogue. Values arrive with the data adapters."
+        description="Definitions from the shared indicator catalogue, with whether an operational source supplies each one today."
         footer={<SourceAttribution note="indicator catalogue (src/core/indicators)" />}
         actions={
           filtered ? (
@@ -120,7 +120,10 @@ export function IndicatorExplorer() {
                   <span className="min-w-0">
                     <span className="block font-medium text-ink">{i.name}</span>
                     <span className="block font-mono text-micro text-ink-3">
-                      {i.code} · {i.unitLabel} · {i.sources.map((s) => getSource(s)?.name).join(", ")}
+                      {i.code} · {i.unitLabel} · {i.sources.map((s) => getSource(s)?.name).join(", ") || "no source chosen"}
+                    </span>
+                    <span className={`block font-mono text-micro ${i.status === "operational" ? "text-ink-2" : "text-warning"}`}>
+                      {i.status === "operational" ? `Operational · ${i.availability.map((a) => a.replaceAll("_", " ")).join(", ")}` : `Pending: ${i.pendingReason}`}
                     </span>
                   </span>
                   <span className="flex flex-wrap gap-1 sm:justify-end">

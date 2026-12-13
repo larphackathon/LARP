@@ -4,12 +4,15 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 
 /**
  * The place and time range every module reacts to (requirements: "Location context").
- * Held in memory for the session; the Phase 3 location search writes to the same context.
+ * Held in memory for the session; place search (/api/geocode) and typed coordinates write to it.
  */
 export interface WorkspaceLocation {
   name: string;
   lat: number;
   lon: number;
+  /** IANA zone from place search; times are shown in it when present */
+  timezone?: string;
+  country?: string;
 }
 
 export type RangePreset = "7d" | "30d" | "1y" | "baseline" | "custom";

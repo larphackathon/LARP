@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
 import { findNavItem } from "@/config/navigation";
 import { DATA_KINDS, KIND_ORDER } from "@/core/data-kinds";
-import { SOURCES } from "@/core/sources";
+import { INTEGRATION_LABEL, SOURCES, indicatorsForSource } from "@/core/sources";
 import { KindBadge } from "@/components/ui/kind-badge";
 import { PageContainer, PageHeader } from "@/components/ui/page";
 import { Panel } from "@/components/ui/panel";
@@ -14,7 +14,9 @@ const PRINCIPLES = [
   ["No invented data", "Missing data is shown as unavailable. Sample data is always labelled “Sample data”."],
   ["Every value has a record", "Source, licence, location, valid time, retrieval time, unit, update frequency and limitations travel with each value."],
   ["Kinds are labelled honestly", "Open-Meteo “current” values and ERA5 are modelled, not observed. OpenAQ station readings are observed."],
-  ["Stale data says so", "A value older than its source's update frequency is marked stale and never called live."],
+  ["Stale data says so", "A value older than its source's update frequency allows is marked stale and never called live."],
+  ["Four kinds of quality, kept apart", "Provider quality flags, this app's own validation checks, scientific uncertainty from the provider, and data freshness are stored separately on every record. Our checks catch broken units, impossible values, bad timestamps, duplicates and outliers; they do not make a value more accurate."],
+  ["Substitutes are named", "If a preferred source fails, a reviewed fallback may answer instead, and the value says which source it replaced. Observed and modelled values are never merged."],
   ["Accuracy per task", "No platform-wide accuracy figure. Each predictive task publishes its own evaluation against a named dataset."],
   ["Keys stay on the server", "The browser never calls a data or AI provider. Every request goes through this app's server routes."],
 ];
@@ -55,7 +57,7 @@ export default function MethodologyPage() {
             <h2 id="sources-title" className="text-h2 font-semibold">
               Data sources
             </h2>
-            <p className="text-small text-ink-3">Access terms checked on providers&rsquo; own pages, 12 and 13 Dec 2026. None is connected in this build.</p>
+            <p className="text-small text-ink-3">Access terms checked on providers&rsquo; own pages, 12 and 13 Dec 2026. Operational sources answered a real request on 13 Dec 2026. Live status: <a href="/api/health" className="text-accent hover:underline">/api/health</a>.</p>
           </div>
           <div className="grid grid-cols-1 gap-px overflow-hidden rounded-panel border border-line bg-line md:grid-cols-2 xl:grid-cols-3">
             {SOURCES.map((s) => (
@@ -66,7 +68,7 @@ export default function MethodologyPage() {
                     <p className="text-small text-ink-3">{s.provider}</p>
                   </div>
                   <span className="font-mono text-micro whitespace-nowrap text-ink-2">
-                    Phase {s.plannedPhase}
+                    {s.integration === "operational" ? "Operational" : `Phase ${s.plannedPhase}`}
                     {s.mode === "batch" ? " · batch" : ""}
                   </span>
                 </header>
@@ -85,8 +87,25 @@ export default function MethodologyPage() {
                   <dd className="text-ink-2">{s.licence}</dd>
                   <dt className="text-ink-3">Coverage</dt>
                   <dd className="text-ink-2">{s.coverage}</dd>
+                  <dt className="text-ink-3">Updates</dt>
+                  <dd className="text-ink-2">{s.updateFrequency}</dd>
+                  <dt className="text-ink-3">Attribution</dt>
+                  <dd className="text-ink-2">{s.attribution}</dd>
+                  <dt className="text-ink-3">Indicators</dt>
+                  <dd className="font-mono text-micro leading-5 text-ink-2">{indicatorsForSource(s.id).join(", ") || "none (place search only)"}</dd>
                   <dt className="text-ink-3">Status</dt>
-                  <dd className="font-mono text-micro leading-5 text-ink-2">{s.connection === "connected" ? "Connected" : "Not connected"}</dd>
+                  <dd className="font-mono text-micro leading-5 text-ink-2">
+                    {INTEGRATION_LABEL[s.integration]}
+                    {s.verification.liveRequest && <span className="block text-ink-3">Live check {s.verification.liveRequest.on}: {s.verification.liveRequest.result}</span>}
+                  </dd>
+                  <dt className="text-ink-3">Limitations</dt>
+                  <dd className="text-ink-2">
+                    <ul className="list-disc pl-4">
+                      {s.limitations.map((l) => (
+                        <li key={l}>{l}</li>
+                      ))}
+                    </ul>
+                  </dd>
                 </dl>
                 <a
                   href={s.termsUrl}

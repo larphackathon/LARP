@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import { useWorkspace } from "@/components/workspace/workspace-context";
-import { LIVE_SOURCES } from "@/core/sources";
+import { SOURCES } from "@/core/sources";
 import { cn } from "@/lib/cn";
 
 interface Notice {
@@ -22,11 +22,12 @@ interface Notice {
 function useNotices(): Notice[] {
   const { location } = useWorkspace();
   const notices: Notice[] = [];
-  if (LIVE_SOURCES.every((s) => s.connection !== "connected")) {
+  const needKeys = SOURCES.filter((s) => s.integration === "credentials_required");
+  if (needKeys.length) {
     notices.push({
-      id: "no-sources",
-      title: "No live data sources connected",
-      body: "Values show as unavailable until the Open-Meteo, NASA POWER and OpenAQ adapters are built (Phase 2).",
+      id: "needs-credentials",
+      title: `${needKeys.length} sources need credentials`,
+      body: `${needKeys.map((s) => s.name).join(", ")} are labelled placeholders until keys are configured on the server. Air quality falls back to the CAMS model, labelled Modelled.`,
       href: "/methodology#sources",
       linkLabel: "See sources",
     });

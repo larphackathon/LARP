@@ -4,6 +4,10 @@ Add new decisions at the top. Each entry records the decision, why it was made, 
 
 | # | Date | Decision | Why | Rejected |
 | --- | --- | --- | --- | --- |
+| 016 | 2026-12-13 | A source may substitute for another only through a reviewed `FALLBACKS` rule, and the record names what it replaced | Requirement to provide fallbacks without merging unlike measurements | Automatic fallback to any source that has the indicator |
+| 015 | 2026-12-13 | Client data fetching uses a small `useApi` hook for now; TanStack Query is deferred | The package budget for this stage was three (Zod, Vitest used two); no cross-component cache is needed yet | Adding TanStack Query now |
+| 014 | 2026-12-13 | Our World in Data via `csvType=full` only | The filtered export relabels old values with the newest year | Filtered export with per-country query |
+| 013 | 2026-12-13 | Keyless sources first: Open-Meteo (5 endpoints), NASA POWER, GISTEMP, NOAA GML CO₂, OWID; keyed sources are labelled placeholders | No keys are configured; a placeholder never fakes a connection | Simulated responses for keyed sources |
 | 012 | 2026-12-13 | Accuracy is reported per task, against a named validation dataset; no universal accuracy figure | Scientific credibility; a single number is meaningless across tasks | Advertising a platform-wide 60 to 70% accuracy |
 | 011 | 2026-12-13 | Copernicus and Earth Engine run only as batch jobs | Async queues and monthly compute quotas cannot serve page loads | Live calls from page requests |
 | 010 | 2026-12-13 | First live sources: Open-Meteo, NASA POWER, OpenAQ | No key or a free key, published limits, open licences, global coverage | Starting with Earth Engine or Copernicus |

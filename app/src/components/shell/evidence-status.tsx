@@ -1,31 +1,33 @@
+"use client";
+
 import Link from "next/link";
-import { LIVE_SOURCES } from "@/core/sources";
+import { useApi } from "@/lib/use-api";
+import type { SourcesResponse } from "@/lib/api-types";
 import { cn } from "@/lib/cn";
 
 /**
- * Honest connection count for the first live sources (decision 010). It reads the source
- * catalogue, so it changes by itself once adapters report "connected".
+ * Honest source count in the header: how many integrated sources answered their last request
+ * in this server process. "Not checked yet" until a page has asked for data. Never says "live".
  */
 export function EvidenceStatus({ className }: { className?: string }) {
-  const connected = LIVE_SOURCES.filter((s) => s.connection === "connected").length;
-  const total = LIVE_SOURCES.length;
-  const none = connected === 0;
+  const { status, data } = useApi<SourcesResponse>("/api/sources");
+  const integrated = data?.sources.filter((s) => s.integration === "operational") ?? [];
+  const ok = integrated.filter((s) => s.runtime?.status === "operational").length;
+  const failing = integrated.filter((s) => s.runtime?.status === "degraded" || s.runtime?.status === "down").length;
+  const label = status !== "ready" ? "Sources…" : failing ? `${failing} source${failing > 1 ? "s" : ""} failing` : `${ok}/${integrated.length} sources responding`;
   return (
     <Link
       href="/methodology#sources"
       className={cn(
         "inline-flex h-8 items-center gap-2 rounded-control border px-2.5 font-mono text-micro transition-colors",
-        none
-          ? "border-warning/40 bg-warning-soft text-warning hover:border-warning"
-          : "border-line-strong bg-surface text-ink-2 hover:text-ink",
+        failing ? "border-warning/40 bg-warning-soft text-warning hover:border-warning" : "border-line-strong bg-surface text-ink-2 hover:text-ink",
         className,
       )}
+      title="Integrated sources that answered their most recent request on this server. Sources not asked yet are not counted as responding."
     >
-      <span aria-hidden="true" className={cn("size-1.5 rounded-full", none ? "bg-warning" : "bg-positive")} />
-      <span>
-        {connected}/{total} live sources
-      </span>
-      <span className="sr-only">connected. Open data sources.</span>
+      <span aria-hidden="true" className={cn("size-1.5 rounded-full", failing ? "bg-warning" : ok ? "bg-positive" : "border border-ink-3")} />
+      <span>{label}</span>
+      <span className="sr-only">Open data sources.</span>
     </Link>
   );
 }
