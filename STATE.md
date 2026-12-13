@@ -1,0 +1,234 @@
+# STATE.md: Sachet handoff
+
+The single handoff file for the six Sachet prompts. **Read this first, then
+[docs/sachet/PROJECT_AUDIT.md](docs/sachet/PROJECT_AUDIT.md) and
+[docs/sachet/ARCHITECTURE.md](docs/sachet/ARCHITECTURE.md).** The repo [CLAUDE.md](CLAUDE.md) rules apply to
+every prompt. Where a prompt names `docs/<NAME>.md`, write `docs/sachet/<NAME>.md` (Windows case collision, audit
+note).
+
+## Project purpose
+
+Sachet is a Nepal-focused hazard intelligence and early-warning **prototype**. It shows what is observed,
+forecast or historically recorded near a place or route (weather, river flow, air quality, fire, wildlife
+conflict context). It explains why each hazard gets its level of concern, and demonstrates a governed path from
+a verified incident to an approved alert. Delivery is **simulated only**.
+
+## Repository status (13 Dec 2026, `main` at `69137af`)
+
+- One Next.js 16.5.1 app in `app/`, with a tested provenance data engine, keyless adapters, MapLibre map, a Gemini
+  assistant and an app shell. 170 of 170 tests pass, and lint and typecheck are clean.
+- No database, no authentication, no Sachet features yet.
+- Deployment to Vercel is handled in a separate thread. Prompts 2–5 must not change deploy settings.
+
+## Source documents
+
+| Document | Status |
+| --- | --- |
+| Sachet prompt file (Prompts 1–5; **Prompt 5 appears twice and Prompt 6 is missing**) | Read |
+| `DESIGN.md` | Read (project upload, not in the repo) |
+| `RESEARCH_SETUP.md` | Read (project upload, not in the repo) |
+| Team `CLAUDE.md` ("Team LARP Build Rules") | Read (project upload, not in the repo) |
+| Repo `CLAUDE.md`, `docs/*`, `app/docs/*` | Read |
+| `PROMPT_ENGINEERFOR CHATGPT.md`, `CHATGPT_SETUP.md`, `PRE_EVENT_CHECKLIST.md`, `ai_studio_code.txt` | **Unavailable**: not supplied. Contents not assumed |
+
+## Final stack (do not change)
+
+Next.js App Router route handlers (frontend and API in `app/`) · TypeScript strict · Tailwind 4 + existing
+design tokens · Zod · **Postgres via Drizzle ORM: PGlite locally and in tests, Supabase Postgres when deployed** ·
+GeoJSON geometry with spatial checks in TypeScript (no PostGIS in the MVP) · MapLibre GL JS 6 + OpenFreeMap ·
+Recharts · existing adapter registry for ingestion, plus a protected ingest route and script · demo sign-in with
+an HMAC-signed cookie and server-side `authorize()` · Vitest (+ Playwright smoke in Prompt 6) · Vercel.
+
+## Architecture decisions that must remain unchanged
+
+1. Build inside the existing `app/`. No second app, backend or database engine.
+2. Every hazard value is a `ProvenanceRecord`. Stored evidence keeps the full record.
+3. Risk is assessed per hazard with versioned, cited rules. Levels: `insufficient_data`, `low`, `moderate`,
+   `high`, `critical`. Never averaged, never a probability, and "low" is never "safe".
+4. Alert tiers `advisory`, `watch` and `warning` are separate from risk levels. Alert states:
+   `draft → pending_approval → approved → active → expired | cleared`, plus `rejected` and `cancelled`.
+5. Seven roles (`viewer`, `reporter`, `verifier`, `author`, `approver`, `operator`, `admin`), checked only in
+   `src/server/authz.ts`.
+6. The demo delivery adapter is the only delivery path. `DEMO_MODE` is fixed on.
+7. Audit events are append-only.
+8. Demo area: Chitwan District, four local levels (Bharatpur, Ratnanagar, Rapti, Madi), at palika scale.
+
+## Planned directory and module structure (additions only)
+
+```
+app/
+  drizzle.config.ts                 # Prompt 2
+  .data/                            # PGlite files (git-ignored)
+  scripts/db-migrate.mjs, db-seed.mjs, ingest.mjs   # npm run db:migrate | db:seed | ingest
+  src/
+    server/db/{client.ts, schema/*.ts, migrations/}  # Drizzle schema + SQL migrations
+    server/{session.ts, authz.ts}
+    services/geo/spatial.ts         # point-in-polygon, line buffer, distances
+    services/sachet/
+      areas.ts  incidents.ts  ingest.ts  health.ts  audit.ts
+      hazards/{rain,flood,air,fire,wildlife}.ts
+      risk/{engine.ts, rules/*.ts, explain.ts}
+      alerts/{lifecycle.ts, tiers.ts, geofence.ts}
+      delivery/demo.ts
+    data/sachet/{areas.geojson, safety-actions.ts, demo-seed.ts}   # cited or DEMO-labelled
+    app/(sachet pages)/  dashboard · map · check (place/route) · field · incidents · alerts · ops
+    app/api/sachet/*
+  test/sachet/*
+docs/sachet/  PROJECT_AUDIT · ARCHITECTURE · DATA_SOURCES · HAZARD_INTELLIGENCE · RISK_METHODOLOGY ·
+              ALERT_GOVERNANCE · INCIDENT_VERIFICATION · NOTIFICATION_SIMULATION · SECURITY_REVIEW · DEMO
+```
+
+Navigation: Sachet pages become the main nav. The existing global pages move to a "Climate context" group. They
+are not deleted.
+
+## MVP scope
+
+- **Area:** Chitwan District, Bagmati Province (justification in ARCHITECTURE D12).
+- **Hazards working:** rain context, river flow (flood context), air quality, fire (with key), wildlife conflict
+  context. **Landslide:** rainfall context only.
+- **Real:** Open-Meteo forecast, flood and air quality (live, modelled or forecast). FIRMS and OpenAQ only with
+  keys. BIPAD and DHM only if Prompt 3 verifies access.
+- **Curated:** wildlife history (with citation and licence check), area boundaries, the safety-action library.
+- **Simulated or demo:** users, community reports, alerts and deliveries, all labelled
+  `DEMO DATA — NOT A VERIFIED REAL-WORLD INCIDENT` or DEMO.
+- **Future work (labelled in the UI):** Nepali UI, offline mode, road-network routing, real delivery, ML models.
+
+## Key entities
+
+`users`, `user_area_scopes`, `areas`, `data_sources`, `evidence_records`, `incidents`, `verification_records`,
+`risk_assessments`, `safety_actions`, `alerts`, `alert_targets`, `alert_actions`, `alert_evidence`,
+`demo_deliveries`, `ingestion_runs`, `audit_events` (fields in ARCHITECTURE §6).
+
+## Verified safety constraints
+
+The only source available for these is the Sachet prompt text (P1 §8, P5 §16). The other spec files were not
+supplied.
+
+No real SMS, broadcast, email or dispatch · DEMO marking on every alert surface · no unverified report → alert ·
+server-side authorisation, failing closed · separation of duties (author ≠ approver, reporter ≠ verifier) · tier
+and area scope enforced · geofence validation of targets · curated, cited safety actions only · expiry required,
+authorised all-clear, no automatic escalation or clearing · feed heartbeat with healthy, degraded, stale,
+unavailable and unknown states · no mob or unrest categories · minimal personal data · secrets in server env only
+· Sachet estimates never shown as official warnings.
+
+## Outstanding questions
+
+| # | Question | Blocks |
+| --- | --- | --- |
+| Q1 | Is Sachet built on this repo (assumed), or a separate project? | Everything. Answer before Prompt 2 |
+| Q2 | Please supply the real Prompt 6. The file has Prompt 5 twice | Prompt 6 (planned below from the P1 summary) |
+| Q3 | Can the four missing spec files be supplied? They may define roles, tiers or wording | Prompt 5 governance details |
+| Q4 | Approve 4 new packages for Prompt 2: `drizzle-orm`, `@electric-sql/pglite`, `postgres`, `drizzle-kit` (dev)? | Prompt 2 database |
+| Q5 | Who creates the Supabase project and the NASA FIRMS and OpenAQ keys, and when? | Deployed database (Prompt 2/6), fire and station AQI (Prompt 3) |
+| Q6 | Approve the Sachet design addendum (risk scale, DEMO marking, alert surfaces) when Prompt 2 posts it | Prompt 2 UI |
+| Q7 | Confirm Chitwan as the demo area | Prompt 2 seed data |
+
+## Implementation plan for Prompts 2–6
+
+Every prompt must also: keep the existing 170 tests passing; run `npm run lint`, `typecheck` and `test` in `app/`
+and report the real results; check UI at 360 px and 1440 px; push every 30–40 minutes; not touch Vercel config
+until Prompt 6; and add its "Prompt N Complete" section to this file.
+
+### Prompt 2: foundation, database, models, demo data
+
+- **Objective:** a running Sachet shell backed by Postgres, with schema, migrations, seed and API reads.
+- **Prerequisites:** Q1, Q4 and Q7 answered. Q6 is requested at the start of the prompt.
+- **Implement:** design addendum in `app/docs/design-system.md` (ask for approval, then build) · risk-level and
+  DEMO components · Drizzle schema for all entities in ARCHITECTURE §6 · PGlite/Supabase client switch on
+  `DATABASE_URL` · `db:migrate` and `db:seed` npm scripts · Chitwan areas (palika boundaries from a licence-checked
+  source, recorded in `boundary_source`) · DEMO seed (users per role, one verified and one unverified demo
+  report, one wildlife-context example, one weather observation and forecast snapshot, one risk assessment, one
+  alert, data sources) · Zod env additions (`DATABASE_URL`, `SESSION_SECRET`, `DEMO_ACCESS_CODE`,
+  `INGEST_SECRET`) · read routes `/api/sachet/{summary,areas,incidents,alerts,sources,evidence}` · pages
+  Dashboard, Map (container only), Incidents, Alerts (placeholder, DEMO), About/Sources · nav regrouping · extend
+  `/api/health` with a database check.
+- **May modify:** `app/package.json`, `.env.example`, `.gitignore`, `src/server/env.ts`, `src/config/navigation.ts`,
+  `src/components/*` (additive), `src/app/layout.tsx` and `page.tsx`, `api/health`, `README.md`,
+  `app/docs/design-system.md`.
+- **Must not change:** provenance schema semantics, existing adapters and services, map engine, assistant, deploy
+  config. No risk logic, auth flows or alert transitions yet.
+- **Acceptance:** P2 §12. A fresh clone runs `npm install && npm run db:migrate && npm run db:seed && npm run dev`
+  with no `DATABASE_URL`. The dashboard renders seeded data through the API, with DEMO labels.
+- **Tests:** migrations apply on PGlite, seed loads, schema constraints hold, routes return their shapes, 400 for
+  bad input, 404 for a missing id, the shell renders.
+- **Record:** files, schema, seed list, env vars, commands, test results, anything deferred.
+
+### Prompt 3: hazard data, provenance, risk engine
+
+- **Objective:** real inputs for Chitwan and explainable per-hazard assessments.
+- **Prerequisites:** Prompt 2 done. Keys from Q5 if available.
+- **Implement:** source verification (BIPAD, DHM, FIRMS, OpenAQ, wildlife datasets) in
+  `docs/sachet/DATA_SOURCES.md`, with access date and evidence · adapters only for verified sources ·
+  `services/sachet/hazards/*` · evidence snapshots and the `ingestion_runs` heartbeat · `npm run ingest` and the
+  protected ingest route · risk engine with versioned, cited rules, `insufficient_data`, freshness → confidence,
+  generated explanations · `/api/sachet/assess?area=|lat,lon` · docs HAZARD_INTELLIGENCE and RISK_METHODOLOGY.
+- **May modify:** `src/adapters/*` (new adapters), `src/core/sources.ts` and `indicators`, `services/sachet/*`,
+  `api/sachet/*`, `test/fixtures`.
+- **Must not change:** schema meaning (additive migrations only), existing adapter behaviour, levels and tiers.
+- **Acceptance:** P3 §15. Every assessment lists its evidence, sources, times and missing inputs. No assessment
+  says "low" when inputs are missing.
+- **Tests:** adapter fixtures (success, 429, 5xx, timeout, malformed), normalisation, each rule's edge cases,
+  stale input → lower confidence, missing input → `insufficient_data`, multi-hazard summary names its driver.
+- **Record:** sources verified or rejected (with reasons), rule list and versions, known gaps.
+
+### Prompt 4: map, place and route check, timeline, field safety
+
+- **Objective:** the public-facing experience.
+- **Prerequisites:** Prompt 3 assessments API.
+- **Implement:** Sachet layers in `map-layers.ts` (areas by level, incidents by verification status, evidence
+  points) · place check (search or click) with a "Why this level?" panel · manual route drawing, buffer and
+  segment exposure (labelled manual route) · incident timeline with filters · Field Safety mobile page ·
+  read-only Sachet tools for the assistant.
+- **May modify:** `src/app/geographic/*` (extend), new Sachet pages, `src/config/map-layers.ts`,
+  `services/geo/spatial.ts`, `src/ai/tools/*` (read-only additions).
+- **Must not change:** risk rules (except fixes logged in RISK_METHODOLOGY), schema, auth.
+- **Acceptance:** P4 criteria. No screen says "safe route" or "you are in danger". Insufficient data is visible.
+- **Tests:** route geometry valid, empty and invalid · intersections · near-but-outside · approximate coordinates
+  · copy checks for banned phrases · field page at 360 px.
+- **Record:** layers, route method and limits, accessibility check results.
+
+### Prompt 5: verification, roles, geofencing, alerts, demo delivery
+
+- **Objective:** the governed workflow, end to end.
+- **Prerequisites:** Prompt 4. Q3 answers if the files arrive (they override the proposals in ARCHITECTURE §8).
+- **Implement:** demo sign-in and session · `authorize()` · report intake with location validation and a closed
+  category list · verification and duplicates · alert state machine, tiers, separation of duties, content lock
+  and supersede · geofence validation · safety-action library (cited) · demo delivery adapter with simulated
+  failures · feed-health gating at approval · append-only audit (code + database trigger) · alert-centre UI ·
+  docs ALERT_GOVERNANCE, INCIDENT_VERIFICATION, NOTIFICATION_SIMULATION and SECURITY_REVIEW.
+- **May modify:** `src/server/{session,authz}.ts`, `services/sachet/{incidents,alerts,delivery,audit,health}`,
+  Incidents and Alerts pages, additive migrations.
+- **Must not change:** risk engine semantics, provenance, the no-real-delivery rule.
+- **Acceptance:** P5 §17, including every item in P5 §16.
+- **Tests:** the full role matrix (allowed and denied) · invalid transitions · self-approval blocked ·
+  out-of-scope target blocked · unverified → alert blocked · edit after approval blocked · expiry and all-clear ·
+  the delivery adapter never makes network calls · a build-time check that no SMS, email or push packages exist
+  · audit rows cannot be updated or deleted.
+- **Record:** a complete Prompt 6 handoff (P5 §15G).
+
+### Prompt 6: integration, hardening, demo (planned from the P1 summary; replace if the real Prompt 6 arrives)
+
+- **Objective:** a reliable, secure, accessible demo on the deployed URL.
+- **Prerequisites:** Prompt 5. The deploy thread finished. Supabase `DATABASE_URL` set in Vercel.
+- **Implement:** Playwright smoke test of the demo path · scheduled ingestion (Vercel Cron) · security pass
+  (headers and CSP, rate limits on write routes, `npm audit`, secret scan) · WCAG 2.2 AA pass · README and
+  `docs/sachet/DEMO.md` with a 3-minute script and fallback plan · final copy review against `DESIGN.md` §7 ·
+  remove dead placeholders.
+- **May modify:** anything, for fixes only. Deploy config together with the deploy owner.
+- **Must not change:** decisions 1–8 above.
+- **Acceptance:** P1 §9 summary + team `CLAUDE.md` §12. The deployed URL works on a phone and a laptop, and the
+  demo path passes twice in a row.
+- **Tests:** full suite, Playwright on the deployed preview, accessibility check (axe), and a manual demo
+  rehearsal log.
+- **Record:** final status, known limits, and what a post-hackathon version would need.
+
+## Prompt 1 Complete
+
+- **Done:** repository audit; specification read-through; requirements and conflicts; final stack; architecture
+  with diagrams (system, ingestion, verification and alert workflow, alert lifecycle); data model; risk
+  principles; role matrix and tiers; MVP scope; plan for Prompts 2–6.
+- **Files:** `docs/sachet/PROJECT_AUDIT.md`, `docs/sachet/ARCHITECTURE.md`, `STATE.md` (new);
+  `docs/decisions.md` (entries 026–031); `README.md` (one Sachet pointer).
+- **No application code, packages or deploy settings changed.** Baseline: 170 of 170 tests, lint and typecheck
+  clean.
+- **Next:** answer Q1, Q4 and Q7 (and ideally Q2, Q3 and Q5), then run Prompt 2 starting from this file.
