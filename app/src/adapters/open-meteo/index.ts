@@ -155,13 +155,22 @@ export function floodUrl(p: { lat: number; lon: number }, pastDays: number, fore
   return `https://flood-api.open-meteo.com/v1/flood?latitude=${p.lat}&longitude=${p.lon}&daily=river_discharge&past_days=${pastDays}&forecast_days=${forecastDays}`;
 }
 
+/** A fixed historical range (GloFAS v4 reanalysis from 1984-01-01, open-meteo.com/en/docs/flood-api, checked 13 Dec 2026). */
+export function floodRangeUrl(p: { lat: number; lon: number }, from: string, to: string) {
+  return `https://flood-api.open-meteo.com/v1/flood?latitude=${p.lat}&longitude=${p.lon}&daily=river_discharge&start_date=${from}&end_date=${to}`;
+}
+
 export const openMeteoFlood = defineAdapter({
   id: "open-meteo-flood",
   serves: { river_discharge: ["series", "forecast"] },
   client: RATE,
   async fetch(q, client) {
     const p = requirePoint(q);
-    const url = floodUrl(p, q.mode === "series" ? 30 : 1, q.days ?? 7);
+    // Series with an explicit range (Sachet's flood climatology) uses start/end dates; otherwise the
+    // recent window around today, unchanged since Prompt 03.
+    const ranged = q.mode === "series" && q.from && q.to;
+    if (ranged && q.from! < "1984-01-01") throw new ProviderError("not_supported", "GloFAS river discharge starts on 1984-01-01");
+    const url = ranged ? floodRangeUrl(p, q.from!, q.to!) : floodUrl(p, q.mode === "series" ? 30 : 1, q.days ?? 7);
     const { text } = await client.getText(url);
     // The flood endpoint answers in GMT without a timezone parameter (checked 13 Dec 2026).
     const r = parseOpenMeteo(text);
@@ -173,7 +182,7 @@ export const openMeteoFlood = defineAdapter({
       requested: p,
       spatialResolution: "GloFAS 0.05° (~5 km) river network",
       updateFrequency: "P1D",
-    }, { forecastFrom: todayUtc() });
+    }, { forecastFrom: ranged ? "9999-12-31" : todayUtc() });
   },
 });
 

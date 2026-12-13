@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "db:migrate": "node scripts/db-migrate.mts",
     "db:seed": "node scripts/db-seed.mts",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "ingest": "node scripts/ingest.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

@@ -241,6 +241,9 @@ export const riskAssessments = pgTable(
     areaId: uuid("area_id").references(() => areas.id),
     /** GeoJSON LineString for a route check, instead of an area */
     routeGeom: jsonb("route_geom"),
+    /** The point the inputs were fetched for (Prompt 3). For an area, a representative point inside it */
+    lat: doublePrecision("lat"),
+    lon: doublePrecision("lon"),
     hazardType: text("hazard_type").notNull(),
     level: text("level").notNull(),
     ruleSet: text("rule_set").notNull(),

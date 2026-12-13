@@ -322,3 +322,18 @@ evidence, sources, times and gaps. A demo reporter files a wildlife report that 
 confirms it. An author drafts an advisory from the safety library. A *different* approver approves it, and the
 simulated delivery runs, visibly marked DEMO. The alert then expires or is cleared. Every step is in the audit
 log, and blocked shortcuts (self-approval, unverified report → alert, out-of-scope target) fail on screen.
+
+## 10. Implemented in Prompt 3 (13 Dec 2026)
+
+- `services/sachet/assess.ts`: resolves a district or point, gathers inputs through the existing
+  `getIndicatorData` (no new provider code except a date range option on the flood adapter), falls back to
+  stored real values on failure, runs the engine, stores evidence and assessments, and runs ingestion.
+- `services/sachet/freshness.ts`: per-kind freshness. `services/sachet/risk/`: engine, confidence, six
+  versioned rules. Hazard modules are the rule files rather than separate `hazards/*` files: each hazard's
+  interpretation and rule are one unit, which keeps them testable without I/O (adjustment of §3).
+- Endpoints: `GET /api/sachet/assess`, `GET /api/sachet/assessments/:id`, `POST /api/sachet/ingest`
+  (Bearer `INGEST_SECRET`, 503 when unset), `npm run ingest` (calls the running server). Filters added on
+  evidence (`source`, `offset`) and assessments (`hazard`, `latest`).
+- Migration 0001 adds `risk_assessments.lat/lon` (additive).
+- Details: [HAZARD_INTELLIGENCE.md](HAZARD_INTELLIGENCE.md), [RISK_METHODOLOGY.md](RISK_METHODOLOGY.md),
+  [DATA_SOURCES.md](DATA_SOURCES.md).
