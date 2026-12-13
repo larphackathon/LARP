@@ -7,6 +7,9 @@ Status: the app in [app/](app/README.md) has the shell and design system, a keyl
 command center and analytics, a map workspace (MapLibre, NASA GIBS, Hansen, JRC, OWID) and a Gemini assistant that
 answers through read-only data tools (needs `GEMINI_API_KEY`).
 
+**Sachet (in planning):** a Nepal hazard intelligence and early-warning prototype built on this platform. Start
+with [STATE.md](STATE.md) and [docs/sachet/](docs/sachet/ARCHITECTURE.md).
+
 ## See the demo
 
 ```bash
