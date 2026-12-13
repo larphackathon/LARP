@@ -33,10 +33,13 @@ const sleep = (ms: number, signal: AbortSignal) =>
     }, { once: true });
   });
 
-/** Exponential backoff with full jitter: about 1 s, 2 s, capped by Retry-After up to 10 s. */
-export function backoffMs(attempt: number, retryAfterS?: number, rand = Math.random): number {
-  if (retryAfterS !== undefined) return Math.min(retryAfterS, 10) * 1000;
-  const base = 1000 * 2 ** attempt;
+/**
+ * Exponential backoff with jitter: about 1 to 2 s, 2 to 4 s, 4 to 8 s, or Retry-After (up to 30 s).
+ * Rate limits get a longer base (4 s) because free-tier limits are per minute, so 1 s retries just fail again.
+ */
+export function backoffMs(attempt: number, retryAfterS?: number, rand = Math.random, rateLimited = false): number {
+  if (retryAfterS !== undefined) return Math.min(retryAfterS, 30) * 1000;
+  const base = (rateLimited ? 4000 : 1000) * 2 ** attempt;
   return Math.round(base / 2 + rand() * (base / 2));
 }
 
@@ -120,6 +123,7 @@ export async function runTurn(opts: {
         } catch (err) {
           const e = isAIError(err) ? err : new AIError("unknown", "Unexpected error.", true);
           recordError(e.code === "rate_limited");
+          console.warn(`[assistant] Gemini call failed: ${e.code} (attempt ${attempt + 1}, model ${model})`);
           // Never retry once text from this round has reached the person: they would see it twice.
           if (roundText) throw e;
           if (e.code === "state_expired" && previous && !recapped && round === 0) {
@@ -129,17 +133,17 @@ export async function runTurn(opts: {
             emit({ type: "status", text: "The earlier part of this conversation expired at Gemini. Continuing with a short recap." });
             continue;
           }
-          if (e.code === "invalid_request" && config.fallbackModel && !usedFallback && model !== config.fallbackModel && round === 0) {
+          if ((e.code === "invalid_request" || ((e.code === "rate_limited" || e.code === "unavailable") && attempt >= 2)) && config.fallbackModel && !usedFallback && model !== config.fallbackModel && round === 0) {
             usedFallback = true;
             model = config.fallbackModel;
             previous = null;
             if (conv.interactionId) next = { kind: "text", text: recap(conv) + userText };
-            emit({ type: "status", text: `The configured model did not answer; using the configured fallback ${model}.` });
+            emit({ type: "status", text: `The main model is busy or unavailable; using the fallback you configured: ${model}.` });
             continue;
           }
-          if (e.retryable && attempt < 2 && !["cancelled", "bad_response"].includes(e.code)) {
-            const wait = backoffMs(attempt, e.retryAfterS);
-            emit({ type: "status", text: e.code === "rate_limited" ? `Gemini's rate limit was reached. Retrying in ${Math.ceil(wait / 1000)} s.` : `Gemini did not answer. Retrying in ${Math.ceil(wait / 1000)} s.` });
+          if (e.retryable && attempt < 3 && e.code !== "cancelled") {
+            const wait = backoffMs(attempt, e.retryAfterS, Math.random, e.code === "rate_limited");
+            emit({ type: "status", text: e.code === "rate_limited" ? `Gemini's rate limit was reached. Waiting ${Math.ceil(wait / 1000)} s.` : `Gemini did not answer. Trying again in ${Math.ceil(wait / 1000)} s.` });
             await sleep(wait, signal);
             continue;
           }

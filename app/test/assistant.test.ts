@@ -223,7 +223,7 @@ describe("turn loop", () => {
 
   it("gives up after repeated provider outages with a retryable error", async () => {
     const down = () => new AIError("unavailable", "Gemini is unavailable right now.", true, 0);
-    const p = new ScriptedProvider([down, down, down]);
+    const p = new ScriptedProvider([down, down, down, down]);
     const s = setup(p, "i0");
     const msg = await runTurn({ provider: p, config, conversation: s.conv, input: { text: "hi", mode: "data" }, assistant: s.assistant, emit: s.emit, signal: new AbortController().signal });
     expect(msg.status).toBe("error");
@@ -286,7 +286,8 @@ describe("turn loop", () => {
   it("backs off exponentially with jitter, or by Retry-After", () => {
     expect(backoffMs(0, undefined, () => 0)).toBe(500);
     expect(backoffMs(1, undefined, () => 1)).toBe(2000);
-    expect(backoffMs(0, 30)).toBe(10_000);
+    expect(backoffMs(0, 90)).toBe(30_000);
+    expect(backoffMs(0, undefined, () => 0, true)).toBe(2000);
   });
 });
 

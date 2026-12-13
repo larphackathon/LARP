@@ -47,7 +47,7 @@ export function toAIError(err: unknown, signal?: AbortSignal): AIError {
   if (name === "AbortError" || name.includes("Timeout") || msg.includes("timed out") || msg.includes("deadline")) {
     return new AIError("timeout", "Gemini took too long to answer.", true);
   }
-  if (status === 429) return new AIError("rate_limited", "Gemini's rate limit for this API key was reached.", true, retryAfter(e));
+  if (status === 429) return new AIError("rate_limited", "Gemini's rate limit for this API key was reached (free keys allow only a few requests per minute and a daily total). Wait a minute and press Retry, or use a key with billing.", true, retryAfter(e));
   if (status === 401 || status === 403 || msg.includes("api_key_invalid") || msg.includes("api key not valid")) return new AIError("auth", "Gemini refused the API key. Check GEMINI_API_KEY and its project.");
   if (status === 404 && msg.includes("interaction")) return new AIError("state_expired", "The earlier part of this conversation has expired at Gemini.");
   if (status === 404) return new AIError("invalid_request", "The configured Gemini model was not found. Check GEMINI_MODEL.");
@@ -55,7 +55,7 @@ export function toAIError(err: unknown, signal?: AbortSignal): AIError {
     if (msg.includes("previous_interaction") || msg.includes("interaction")) return new AIError("state_expired", "The earlier part of this conversation is no longer available at Gemini.");
     return new AIError("invalid_request", "Gemini rejected the request.");
   }
-  if (status !== null && status >= 500) return new AIError("unavailable", "Gemini is unavailable right now.", true);
+  if (status !== null && status >= 500) return new AIError("unavailable", "Gemini is overloaded or unavailable right now. This is on Google's side; press Retry in a moment.", true);
   if (name.includes("Connection") || msg.includes("fetch failed") || msg.includes("network")) {
     return new AIError("unavailable", "Could not reach Gemini.", true);
   }
@@ -177,7 +177,7 @@ export class GeminiProvider implements AIProvider {
             const e = (ev.error ?? {}) as Json;
             const code = String(e.code ?? "");
             if (code.includes("timeout") || code.includes("deadline")) throw new AIError("timeout", "Gemini took too long to answer.", true);
-            if (code.includes("resource_exhausted") || code.includes("rate")) throw new AIError("rate_limited", "Gemini's rate limit for this API key was reached.", true);
+            if (code.includes("resource_exhausted") || code.includes("rate")) throw new AIError("rate_limited", "Gemini's rate limit for this API key was reached (free keys allow only a few requests per minute and a daily total). Wait a minute and press Retry, or use a key with billing.", true);
             throw new AIError("unavailable", "Gemini reported an error while answering.", true);
           }
           default:
