@@ -60,7 +60,8 @@ export function EvidencePanel({ records, methods = [], notes = [], fileStem = "o
   const limitations = [...new Set([...records.flatMap((r) => r.quality.limitations), ...[...byDataset.values()].flatMap((rs) => getSource(rs[0].source.providerId)?.limitations ?? [])])];
   const flagged = records.filter((r) => r.quality.flags.length).length;
   const warnings = records.filter((r) => r.quality.validation.some((v) => v.status !== "pass")).length;
-  const stale = records.filter((r) => r.quality.stale).length;
+  // Staleness is about whether the dataset is current: judge it on the newest record only.
+  const stale = last.quality.stale;
   const kinds = [...new Set(records.map((r) => (r.value === null ? "unavailable" : r.kind)))];
 
   return (
@@ -149,7 +150,7 @@ export function EvidencePanel({ records, methods = [], notes = [], fileStem = "o
           <div className="sm:col-span-2">
             <dt className="text-ink-3">Quality</dt>
             <dd className="text-ink">
-              {flagged} record{flagged === 1 ? "" : "s"} with provider flags · {warnings} with warnings from our checks · {stale} stale
+              {flagged} record{flagged === 1 ? "" : "s"} with provider flags · {warnings} with warnings from our checks · newest record {stale ? "stale (older than the source's usual update cycle allows)" : "current for the source's update cycle"}
             </dd>
           </div>
         </dl>

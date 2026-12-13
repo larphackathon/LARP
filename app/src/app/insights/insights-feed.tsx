@@ -106,6 +106,10 @@ export function InsightsFeed() {
             <Skeleton className="h-40" />
             <Skeleton className="h-40" />
           </>
+        ) : data.insights.length === 0 && !data.runs.some((r) => r.outcome === "nothing_unusual") ? (
+          <EmptyState title="No rule could run" icon={Lightbulb}>
+            The sources these rules read did not answer, so nothing was evaluated. That is not the same as nothing unusual. The table beside this gives the reason for each rule.
+          </EmptyState>
         ) : data.insights.length === 0 ? (
           <EmptyState title="Nothing unusual right now" icon={Lightbulb}>
             Every rule that could run found the latest values inside their usual range. The table beside this lists each rule and its result.

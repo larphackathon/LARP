@@ -30,7 +30,7 @@ type CountryIndicator = (typeof COUNTRY_INDICATOR_CODES)[number];
 function IndicatorSelect({ value, onChange, label, exclude }: { value: string; onChange: (v: CountryIndicator) => void; label: string; exclude?: string }) {
   const id = useId();
   return (
-    <div className="min-w-0">
+    <div className="w-[min(18rem,calc(100vw-5rem))] min-w-0">
       <Label htmlFor={id}>{label}</Label>
       <Select id={id} value={value} onChange={(e) => onChange(e.target.value as CountryIndicator)}>
         {COUNTRY_INDICATOR_CODES.filter((c) => c !== exclude).map((c) => (
@@ -40,6 +40,19 @@ function IndicatorSelect({ value, onChange, label, exclude }: { value: string; o
         ))}
       </Select>
     </div>
+  );
+}
+
+
+/** Source line for OWID panels: annual national figures, with the years shown and the retrieval time. */
+function OwidFooter({ records, years }: { records: ProvenanceRecord[]; years?: string }) {
+  const ys = years ?? [...new Set(records.map((r) => r.time.validFrom.slice(0, 4)))].sort().join(", ");
+  const retrieved = records.map((r) => r.time.retrievedAt).sort().at(-1);
+  return (
+    <SourceAttribution
+      sources={["owid"]}
+      note={`Our World in Data (CC BY 4.0) · Historical, annual national figures${ys ? ` · year ${ys}` : ""}${retrieved ? ` · retrieved ${formatTime(retrieved)}` : ""}`}
+    />
   );
 }
 
@@ -61,7 +74,7 @@ function RankingPanel({ indicator, setIndicator }: { indicator: CountryIndicator
       description="Latest value per selected country from one dataset. Countries are ranked only against others with a value for the same year."
       className="xl:col-span-7"
       actions={<IndicatorSelect value={indicator} onChange={setIndicator} label="Indicator" />}
-      footer={<SourceAttribution sources={["owid"]} retrievedAt={records[0]?.time.retrievedAt} />}
+      footer={<OwidFooter records={records} />}
     >
       {!filters.countries.length ? (
         <EmptyState title="No countries selected" compact>
@@ -79,7 +92,7 @@ function RankingPanel({ indicator, setIndicator }: { indicator: CountryIndicator
         </EmptyState>
       ) : (
         <div className="space-y-3">
-          <div className="-mx-4 overflow-x-auto">
+          <div className="relative -mx-4 overflow-x-auto">
             <table className="w-full min-w-[34rem] border-collapse text-small">
               <caption className="sr-only">
                 {ind.name} by country, {ind.unitLabel}
@@ -155,14 +168,14 @@ function CountryMatrix() {
       title="Side by side: every country indicator"
       description="One row per country, one column per indicator. Each cell prints the year it describes, because the latest year differs by dataset and country."
       className="xl:col-span-5"
-      footer={<SourceAttribution sources={["owid"]} retrievedAt={records[0]?.time.retrievedAt} />}
+      footer={<OwidFooter records={records} />}
     >
       {!filters.countries.length ? (
         <EmptyState title="No countries selected" compact>
           Add countries in the filter bar above.
         </EmptyState>
       ) : (
-        <div className="-mx-4 overflow-x-auto" aria-busy={loading}>
+        <div className="relative -mx-4 overflow-x-auto" aria-busy={loading}>
           <table className="w-full min-w-[30rem] border-collapse text-small">
             <thead>
               <tr className="border-y border-line bg-surface-2 text-left text-micro text-ink-3">
@@ -214,14 +227,12 @@ function CrossSectionPanel() {
       title="Relationship between two indicators across countries"
       description="Each dot is one country in one year. Selected countries are larger and named in the tooltip."
       className="xl:col-span-7"
-      actions={
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <IndicatorSelect value={x} onChange={(v) => (v === y ? (setY(x), setX(v)) : setX(v))} label="Horizontal axis" />
-          <IndicatorSelect value={y} onChange={(v) => (v === x ? (setX(y), setY(v)) : setY(v))} label="Vertical axis" />
-        </div>
-      }
-      footer={<SourceAttribution sources={["owid"]} />}
+      footer={<OwidFooter records={[]} years={status === "ready" ? (data.year ?? "") : ""} />}
     >
+      <div className="mb-3 flex flex-wrap gap-2">
+        <IndicatorSelect value={x} onChange={(v) => (v === y ? (setY(x), setX(v)) : setX(v))} label="Horizontal axis" />
+        <IndicatorSelect value={y} onChange={(v) => (v === x ? (setX(y), setY(v)) : setY(v))} label="Vertical axis" />
+      </div>
       <ChartContainer state={state} height={300} summary={summary} onRetry={retry} errorBody={error ?? (status === "ready" ? data.unavailableReason : undefined)} emptyTitle="No pairs" emptyBody="No country has both values in the same year.">
         <ScatterChart points={points} xLabel={`${ix.name} (${ix.unitLabel})`} yLabel={`${iy.name} (${iy.unitLabel})`} height={300} ariaLabel={summary} />
       </ChartContainer>
@@ -275,7 +286,7 @@ function PlaceComparison() {
         <div className="space-y-3">
           <PlaceSearch label={other ? `Second place: ${other.name}` : "Second place"} onChoose={setOther} />
           {other && (
-            <div className="-mx-4 overflow-x-auto" aria-busy={loading}>
+            <div className="relative -mx-4 overflow-x-auto" aria-busy={loading}>
               <table className="w-full min-w-[30rem] border-collapse text-small">
                 <thead>
                   <tr className="border-y border-line bg-surface-2 text-left text-micro text-ink-3">

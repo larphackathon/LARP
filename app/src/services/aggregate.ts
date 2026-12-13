@@ -55,6 +55,10 @@ export function aggregate(records: ProvenanceRecord[], agg: Aggregation, indicat
     g.recs.push(r);
     groups.set(p.key, g);
   }
+  // Staleness describes whether the dataset is current, so it follows the newest input record.
+  // Old periods are not "stale" just because they are old (every past month fails a per-record age test).
+  const newest = records.reduce((a, b) => (b.time.validFrom > a.time.validFrom ? b : a));
+  const seriesStale = newest.quality.stale;
   const out: ProvenanceRecord[] = [];
   for (const [key, g] of groups) {
     const first = g.recs[0];
@@ -80,7 +84,7 @@ export function aggregate(records: ProvenanceRecord[], agg: Aggregation, indicat
         ...first.quality,
         flags: [...new Set(g.recs.flatMap((r) => r.quality.flags))].concat(ok ? [] : [`incomplete period: ${method}`]),
         validation: [],
-        stale: g.recs.some((r) => r.quality.stale),
+        stale: seriesStale,
       },
       uncertainty: undefined,
       derivedFrom: g.recs.map((r) => r.id),

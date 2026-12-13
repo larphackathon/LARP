@@ -59,7 +59,7 @@ const TREND_TEXT: Record<AnalysisSummary["trend"]["direction"], string> = {
 export function IndicatorTable({ items, timeZone, caption }: { items: OverviewItem[]; timeZone?: string; caption: string }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="-mx-4 overflow-x-auto">
+    <div className="relative -mx-4 overflow-x-auto">
       <table className="w-full min-w-[60rem] border-collapse text-small">
         <caption className="sr-only">{caption}</caption>
         <thead>

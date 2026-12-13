@@ -251,7 +251,7 @@ export function AnalyticsWorkspace() {
 function StatsPanel({ loaded, unit }: { loaded: Loaded[]; unit: string }) {
   return (
     <Panel id="stats" title="Statistical summary of the selection" description="Computed on the server from the records shown. Missing values are excluded and counted, never filled." className="xl:col-span-12">
-      <div className="-mx-4 overflow-x-auto">
+      <div className="relative -mx-4 overflow-x-auto">
         <table className="w-full min-w-[56rem] border-collapse font-mono text-micro">
           <thead>
             <tr className="border-y border-line bg-surface-2 text-left text-ink-3">
@@ -304,7 +304,7 @@ function StatsPanel({ loaded, unit }: { loaded: Loaded[]; unit: string }) {
 function ComparisonsPanel({ loaded, unit }: { loaded: Loaded[]; unit: string }) {
   return (
     <Panel id="comparisons" title="Period-over-period comparisons" description="Only like with like: the same dataset, place and resolution. When a fair comparison is not possible, the reason is given instead." className="xl:col-span-12">
-      <div className="-mx-4 overflow-x-auto">
+      <div className="relative -mx-4 overflow-x-auto">
         <table className="w-full min-w-[44rem] border-collapse text-small">
           <thead>
             <tr className="border-y border-line bg-surface-2 text-left text-micro text-ink-3">

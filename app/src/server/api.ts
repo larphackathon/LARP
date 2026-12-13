@@ -8,13 +8,13 @@ import { TokenBucket } from "@/adapters/shared/resilience";
  */
 const buckets = new Map<string, TokenBucket>();
 
-/** 30 requests per minute per IP, burst 20. In-process; moves to KV with the cache. */
+/** 60 requests per minute per IP, burst 60 (a dashboard page fans out to about 15 calls). Provider budgets are enforced separately per adapter. In-process; moves to KV with the cache. */
 export function rateLimited(req: Request): boolean {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
   let b = buckets.get(ip);
   if (!b) {
     if (buckets.size > 10_000) buckets.clear();
-    b = new TokenBucket(20, 0.5);
+    b = new TokenBucket(60, 1);
     buckets.set(ip, b);
   }
   return !b.tryTake();
