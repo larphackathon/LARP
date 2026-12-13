@@ -12,7 +12,7 @@ import { Label, Select } from "@/components/ui/controls";
 import { DemoNote } from "@/components/sachet/demo";
 import { IncidentItem } from "@/modules/sachet/records";
 
-/** Incident list with filters. The timeline view and map links arrive with the map (Prompt 4). */
+/** Incident list with filters. The timeline above it (timeline.tsx) covers every record type and date filter. */
 export function IncidentList() {
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");

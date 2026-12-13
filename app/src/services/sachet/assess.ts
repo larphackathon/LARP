@@ -27,7 +27,7 @@ export class PlaceError extends Error {
   }
 }
 
-interface DistrictShape {
+export interface DistrictShape {
   id: string;
   name: string;
   geometry: Geometry;
@@ -35,7 +35,8 @@ interface DistrictShape {
 }
 let districtCache: { at: number; list: DistrictShape[] } | null = null;
 
-async function districts(): Promise<DistrictShape[]> {
+/** District shapes for spatial checks (cached for an hour). Shared with the route and map services. */
+export async function districts(): Promise<DistrictShape[]> {
   if (districtCache && Date.now() - districtCache.at < 3600_000) return districtCache.list;
   const db = await getDb();
   const rows = await db.select().from(t.areas).where(eq(t.areas.level, "district"));

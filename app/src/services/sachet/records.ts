@@ -54,11 +54,11 @@ export interface IncidentQuery {
  * Public rule: verified records, dataset records, and the fictional seed examples (origin "demo"). Reports
  * typed into the prototype (origin "community_report") stay hidden until a verifier decides (Prompt 5).
  */
-function publicIncidentFilter() {
+export function publicIncidentFilter() {
   return or(inArray(t.incidents.verificationStatus, ["verified"]), inArray(t.incidents.origin, ["historical_dataset", "curated"]), and(eq(t.incidents.isDemo, true), eq(t.incidents.origin, "demo")));
 }
 
-async function incidentViews(rows: (typeof t.incidents.$inferSelect)[]): Promise<IncidentView[]> {
+export async function incidentViews(rows: (typeof t.incidents.$inferSelect)[]): Promise<IncidentView[]> {
   if (!rows.length) return [];
   const db = await getDb();
   const names = await areaNames();
@@ -433,7 +433,7 @@ export interface SummaryView {
   coverage: { country: string; provinces: number; districts: number; localLevels: number; example: { id: string; name: string } | null };
   incidents: { verified: number; unverifiedDemo: number; unverifiedHidden: number; latest: IncidentView[] };
   alerts: { byState: Record<string, number>; latest: AlertView[] };
-  assessments: { latest: AssessmentView[]; highest: { level: RiskLevel; hazardType: string; area: string | null } | null };
+  assessments: { latest: AssessmentView[]; highest: { level: RiskLevel; hazardType: string; area: string | null; isDemo: boolean } | null };
   evidence: EvidenceView[];
   sources: { total: number; byConnection: Record<string, number> };
   demo: { records: number; label: string };
@@ -470,7 +470,7 @@ export async function dashboardSummary(now = Date.now()): Promise<SummaryView> {
       latest: await listIncidents({ limit: 5 }),
     },
     alerts: { byState: Object.fromEntries(alertCounts.map((r) => [r.state, r.n])), latest: await listAlerts({ limit: 3, states: PUBLIC_ALERT_STATES }) },
-    assessments: { latest: assessments.filter((a) => !a.expired || a.isDemo).slice(0, 8), highest: top ? { level: top.level, hazardType: top.hazardType, area: top.area?.name ?? null } : null },
+    assessments: { latest: assessments.filter((a) => !a.expired || a.isDemo).slice(0, 8), highest: top ? { level: top.level, hazardType: top.hazardType, area: top.area?.name ?? null, isDemo: top.isDemo } : null },
     evidence: await listEvidence({ limit: 6 }, now),
     sources: { total: sourceCounts.reduce((a, r) => a + r.n, 0), byConnection: Object.fromEntries(sourceCounts.map((r) => [r.c, r.n])) },
     demo: { records: demoCounts.reduce((a, [r]) => a + r.n, 0), label: DEMO_RECORD_LABEL },

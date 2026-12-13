@@ -64,7 +64,7 @@ export function aiConfig(): AiConfig {
     thinkingLevel: "low",
     maxRounds: 6,
     maxToolCalls: 12,
-    turnTimeoutMs: 120_000,
+    turnTimeoutMs: 170_000,
     callTimeoutMs: 60_000,
     conversationTtlMs: 20 * 60 * 60 * 1000,
     maxConversationsPerOwner: 20,

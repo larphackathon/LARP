@@ -15,6 +15,7 @@ import { analyseIndicator, COUNTRY_INDICATORS, compareCountries, crossSection, r
 import { METHODS, type MethodId } from "@/services/methods";
 import type { SourceRef, ToolDeclaration } from "../types";
 import { compact, registrySource, sourcesFromRecords } from "./records";
+import { SACHET_TOOLS } from "./sachet";
 
 /**
  * The assistant's tool allowlist. Each tool is read-only, has a strict Zod schema, and calls the
@@ -404,6 +405,8 @@ const TOOL_LIST = [
       return { status: "ok", data: m, sources: m.reference?.url ? [{ sourceId: "method", name: m.reference.label, url: m.reference.url }] : [], summary: m.name };
     },
   }),
+  // Sachet (Prompt 4): read-only hazard tools over the same services as the pages
+  ...SACHET_TOOLS,
 ];
 
 export const TOOLS: Record<string, ToolDef> = Object.fromEntries(TOOL_LIST.map((t) => [t.name, t as unknown as ToolDef]));
