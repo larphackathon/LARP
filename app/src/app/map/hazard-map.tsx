@@ -8,6 +8,7 @@ import { Crosshair, Expand, LocateFixed, MapPin } from "lucide-react";
 import { HAZARD_LABEL, RISK_LEVEL_META, VERIFICATION_LABEL } from "@/core/sachet";
 import { MAP_RECORD_TYPES, type MapRecordType } from "@/core/sachet-map";
 import { useApi } from "@/lib/use-api";
+import type { Place as GeoPlace } from "@/lib/api-types";
 import type { DistrictRisk, DistrictRiskLayer, FeaturesResponse, MapFeature, MapFeatureProps } from "@/lib/sachet-map-types";
 import { bboxOf, parseCoordinates, type BBox, type Geometry } from "@/services/geo/geometry";
 import type { LonLat } from "@/services/geo/spatial";
@@ -173,6 +174,27 @@ export function HazardMap() {
   }, [search, districtList]);
   const coord = parseCoordinates(search);
 
+  // Towns, villages and landmarks that are not districts: looked up through our own /api/geocode route
+  // (Open-Meteo place search), after a short pause in typing, and limited to Nepal because Sachet covers Nepal.
+  const [typed, setTyped] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setTyped(search.trim()), 350);
+    return () => window.clearTimeout(t);
+  }, [search]);
+  const wantPlaces = typed.length >= 3 && typed === search.trim() && !parseCoordinates(typed);
+  const found = useApi<{ places: GeoPlace[] }>(wantPlaces ? `/api/geocode?q=${encodeURIComponent(typed)}&country=NP` : null);
+  const places = useMemo(
+    () => (found.status === "ready" ? found.data.places.filter((p) => p.countryCode === "NP").slice(0, 6) : []),
+    [found],
+  );
+  const searching = search.trim().length >= 3 && (typed !== search.trim() || found.status === "loading");
+  const chooseGeoPlace = (p: GeoPlace) => {
+    choosePoint(p.lat, p.lon);
+    zoomTo(p.lat, p.lon, 0.08);
+    setSearch("");
+    setTyped("");
+  };
+
   const askLocation = () => {
     if (!("geolocation" in navigator)) return setGeo({ state: "unavailable" });
     setGeo({ state: "asking" });
@@ -221,8 +243,8 @@ export function HazardMap() {
               <div className="relative min-w-0 flex-1 basis-56">
                 <SearchInput
                   id="map-search"
-                  label="Search a district or type coordinates"
-                  placeholder="District name, or 27.68, 84.43"
+                  label="Search a district or place, or type coordinates"
+                  placeholder="District, town or village, or 27.68, 84.43"
                   value={search}
                   onValueChange={setSearch}
                   onKeyDown={(e) => {
@@ -234,6 +256,8 @@ export function HazardMap() {
                     } else if (matches[0]) {
                       chooseArea(matches[0].id);
                       setSearch("");
+                    } else if (places[0]) {
+                      chooseGeoPlace(places[0]);
                     }
                   }}
                   aria-describedby="map-search-hint"
@@ -241,7 +265,7 @@ export function HazardMap() {
                 <p id="map-search-hint" className="sr-only">
                   Results appear below. Press Enter to choose the first result.
                 </p>
-                {(matches.length > 0 || coord) && (
+                {(matches.length > 0 || coord || places.length > 0 || searching || (wantPlaces && found.status !== "loading" && matches.length === 0)) && (
                   <ul
                     className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-control border border-line bg-surface shadow-lg"
                     aria-label="Search results"
@@ -271,10 +295,32 @@ export function HazardMap() {
                             setSearch("");
                           }}
                         >
-                          {m.properties.name}
+                          {m.properties.name} <span className="text-ink-3">· district</span>
                         </button>
                       </li>
                     ))}
+                    {places.map((pl) => (
+                      <li key={pl.id}>
+                        <button
+                          type="button"
+                          className="min-h-10 w-full px-3 py-2 text-left text-small text-ink hover:bg-surface-2"
+                          onClick={() => chooseGeoPlace(pl)}
+                        >
+                          {pl.name}
+                          {pl.admin1 ? <span className="text-ink-3">, {pl.admin1}</span> : null}
+                        </button>
+                      </li>
+                    ))}
+                    {searching && matches.length === 0 && places.length === 0 && (
+                      <li className="px-3 py-2 text-small text-ink-3" role="status">
+                        Searching…
+                      </li>
+                    )}
+                    {!searching && wantPlaces && matches.length === 0 && places.length === 0 && (
+                      <li className="px-3 py-2 text-small text-ink-3" role="status">
+                        {found.status === "error" ? "Place search is unavailable right now. Try a district name or coordinates." : "No match in Nepal. Try another spelling, a district name, or coordinates."}
+                      </li>
+                    )}
                   </ul>
                 )}
               </div>

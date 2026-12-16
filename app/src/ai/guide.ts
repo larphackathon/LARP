@@ -191,7 +191,7 @@ const TOPICS: Topic[] = [
     id: "theme",
     triggers: /\b(theme|dark mode|dark|light mode|colou?r scheme|appearance)\b/i,
     title: "Changing the theme",
-    body: "Use the palette button in the top bar to choose Premium Light, Premium Dark, Midnight, Pahad or Himal Dawn. Your choice is remembered in this browser.",
+    body: "Use the palette button in the top bar to choose Premium Light, Premium Dark, Midnight or Nature. Your choice is remembered in this browser.",
   },
   {
     id: "voice",

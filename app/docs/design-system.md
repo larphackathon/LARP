@@ -112,11 +112,10 @@ Five themes ship, chosen from the palette button in the top bar and remembered i
 
 | Id | Name | Scheme | Character |
 | --- | --- | --- | --- |
-| `light` | Premium Light | light | Fjord blue on cool Mist. The default. |
-| `dark` | Premium Dark | dark | Night blue with Glacier accents. |
-| `midnight` | Midnight | dark | Deeper, bluer, for dim rooms and projectors. |
-| `nature` | Pahad | light | Sage surfaces and Terrace green. |
-| `dawn` | Himal Dawn | light | Warm Paper surfaces, Fjord blue accent. |
+| `light` | Premium Light | light | Neutral white and cool grey, Fjord-blue accent. The default. |
+| `dark` | Premium Dark | dark | Charcoal (about #0f1113, never pure black) with a bright glacier accent. |
+| `midnight` | Midnight | dark | Deep navy with a cyan accent, for dim rooms and projectors. |
+| `nature` | Nature | light | Sage and cream surfaces with Terrace green. |
 
 How it works: `src/config/themes.ts` lists the themes and holds the pre-paint script. Each theme's colours live in
 `src/app/globals.css` under `[data-theme="<id>"]` and override only what differs from the light or dark base.
@@ -124,4 +123,4 @@ How it works: `src/config/themes.ts` lists the themes and holds the pre-paint sc
 (map basemap, logo variant, browser chrome) follow `data-scheme`. Components never use a colour value, only tokens.
 
 To add a theme: add it to `THEMES`, add its token block, run `npm test`. `test/themes.test.ts` fails if any text or
-surface pair drops below its WCAG 2.2 AA threshold in that theme. The Dawn accent is never used for text on white.
+surface pair drops below its WCAG 2.2 AA threshold in that theme.

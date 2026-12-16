@@ -106,7 +106,12 @@ const routeData = (route: LonLat[]) => ({
   type: "FeatureCollection" as const,
   features: [
     ...(route.length > 1 ? [{ type: "Feature" as const, properties: { kind: "line" }, geometry: { type: "LineString" as const, coordinates: route } }] : []),
-    ...route.map((c, i) => ({ type: "Feature" as const, properties: { kind: "vertex", n: i + 1 }, geometry: { type: "Point" as const, coordinates: c } })),
+    // A at the start, B at the end, numbers between, so a drawn route always shows where it begins and ends
+    ...route.map((c, i) => ({
+      type: "Feature" as const,
+      properties: { kind: "vertex", n: i + 1, label: route.length > 1 && i === route.length - 1 ? "B" : i === 0 ? "A" : String(i + 1), end: i === 0 || i === route.length - 1 ? 1 : 0 },
+      geometry: { type: "Point" as const, coordinates: c },
+    })),
   ],
 });
 
@@ -201,9 +206,15 @@ function ensureLayers(map: MlMap, p: MapCanvasProps) {
     filter: ["!", ["has", "point_count"]],
     layout: { "icon-image": ["concat", "sachet-", ["get", "recordType"], ["case", ["get", "isDemo"], "-demo", ""]], "icon-allow-overlap": true },
   });
-  map.addLayer({ id: "sachet-route-line", type: "line", source: "sachet-route", filter: ["==", ["get", "kind"], "line"], layout: { "line-cap": "round" }, paint: { "line-color": "#7a2e8f", "line-width": 3.5, "line-dasharray": [2, 1.2] } });
-  map.addLayer({ id: "sachet-route-vertices", type: "circle", source: "sachet-route", filter: ["==", ["get", "kind"], "vertex"], paint: { "circle-radius": 5, "circle-color": "#ffffff", "circle-stroke-color": "#7a2e8f", "circle-stroke-width": 2.5 } });
-  map.addLayer({ id: "sachet-place-point", type: "circle", source: "sachet-place", paint: { "circle-radius": 8, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": dark ? "#ffffff" : "#0b2a36", "circle-stroke-width": 3 } });
+  const routeColor = dark ? "#7CBCD4" : "#1D5C75";
+  const halo = dark ? "#0F1A20" : "#FFFFFF";
+  map.addLayer({ id: "sachet-route-casing", type: "line", source: "sachet-route", filter: ["==", ["get", "kind"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": halo, "line-width": 8, "line-opacity": 0.85 } });
+  map.addLayer({ id: "sachet-route-line", type: "line", source: "sachet-route", filter: ["==", ["get", "kind"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": routeColor, "line-width": 4.5 } });
+  map.addLayer({ id: "sachet-route-vertices", type: "circle", source: "sachet-route", filter: ["==", ["get", "kind"], "vertex"], paint: { "circle-radius": ["case", ["==", ["get", "end"], 1], 12, 8], "circle-color": ["case", ["==", ["get", "end"], 1], routeColor, halo], "circle-stroke-color": ["case", ["==", ["get", "end"], 1], halo, routeColor], "circle-stroke-width": 3 } });
+  if (glyphs) map.addLayer({ id: "sachet-route-labels", type: "symbol", source: "sachet-route", filter: ["all", ["==", ["get", "kind"], "vertex"], ["==", ["get", "end"], 1]], layout: { "text-field": ["get", "label"], "text-size": 13, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": halo } });
+  // Place pin: a filled dot with a halo, so a searched or clicked place is easy to see on any basemap
+  map.addLayer({ id: "sachet-place-halo", type: "circle", source: "sachet-place", paint: { "circle-radius": 16, "circle-color": routeColor, "circle-opacity": 0.22 } });
+  map.addLayer({ id: "sachet-place-point", type: "circle", source: "sachet-place", paint: { "circle-radius": 8, "circle-color": routeColor, "circle-stroke-color": halo, "circle-stroke-width": 3 } });
   applyVisibility(map, p.layers);
   mark("layers");
   if (p.districts) markWhenDrawn(map, "areas");
@@ -361,7 +372,17 @@ export function MapCanvas(props: MapCanvasProps) {
   }, [evidence]);
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getSource("sachet-route")) setData(map, "sachet-route", routeData(route));
+    if (!map?.getSource("sachet-route")) return;
+    setData(map, "sachet-route", routeData(route));
+    // Bring the whole route into view, but only when part of it is off screen (no jumping while drawing)
+    if (route.length > 1) {
+      const view = map.getBounds();
+      if (route.some(([lon, lat]) => !view.contains([lon, lat]))) {
+        const lons = route.map((c) => c[0]);
+        const lats = route.map((c) => c[1]);
+        map.fitBounds([Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], { padding: 60, maxZoom: 12, duration: 500 });
+      }
+    }
   }, [route]);
   useEffect(() => {
     const map = mapRef.current;

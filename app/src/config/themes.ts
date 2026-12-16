@@ -18,11 +18,10 @@ export interface ThemeDef {
 }
 
 export const THEMES = [
-  { id: "light", label: "Premium Light", description: "Clean Fjord blue on cool mist. The default.", scheme: "light" },
-  { id: "dark", label: "Premium Dark", description: "Night blue with glacier accents, easy on the eyes.", scheme: "dark" },
-  { id: "midnight", label: "Midnight", description: "Deep navy and sky blue for dim rooms and projectors.", scheme: "dark" },
-  { id: "nature", label: "Pahad", description: "Hill-country greens, calm and soft.", scheme: "light" },
-  { id: "dawn", label: "Himal Dawn", description: "Warm paper tones with Fjord blue, like first light on the peaks.", scheme: "light" },
+  { id: "light", label: "Premium Light", description: "Clean white and cool grey with a Fjord-blue accent. The default.", scheme: "light" },
+  { id: "dark", label: "Premium Dark", description: "Charcoal with a bright glacier accent, easy on the eyes.", scheme: "dark" },
+  { id: "midnight", label: "Midnight", description: "Deep navy with a cyan accent for dim rooms and projectors.", scheme: "dark" },
+  { id: "nature", label: "Nature", description: "Sage and cream with hill-country greens, calm and soft.", scheme: "light" },
 ] as const satisfies readonly ThemeDef[];
 
 export type ThemeId = (typeof THEMES)[number]["id"];

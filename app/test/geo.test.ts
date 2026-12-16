@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fixture, replay } from "./helpers";
 import { areaWeightedMean, clusterByDistance, haversineKm, parseCoordinates, pointInGeometry, sphericalCentroid, withinKm } from "@/services/geo/geometry";
+import { routeIsOnePlace } from "@/services/geo/spatial";
+import { geocodeUrl } from "@/adapters/open-meteo";
 import { countryAt, countryByCode } from "@/services/geo/countries";
 import { forecastRecords, gridLayer, gridPoints, parseMulti, pm25Records, type GridSnapshot } from "@/services/geo/grid";
 import { scanHotspots } from "@/services/geo/hotspots";
@@ -170,5 +172,21 @@ describe("map layer registry and tile proxy", () => {
     await expect(down.tile("https://example.test/a.png")).rejects.toMatchObject({ code: "upstream_error" });
     const notImage = new TileSource("jrc-gsw", replay([{ status: 200, body: "<html>", headers: { "content-type": "text/html" } }]).fetcher);
     await expect(notImage.tile("https://example.test/a.png")).rejects.toMatchObject({ code: "bad_response" });
+  });
+});
+
+describe("route and place search helpers", () => {
+  it("flags a route whose points are all the same place, and only that", () => {
+    expect(routeIsOnePlace([])).toBe(false);
+    expect(routeIsOnePlace([[85.3, 27.7]])).toBe(false);
+    expect(routeIsOnePlace([[85.3, 27.7], [85.3, 27.7]])).toBe(true);
+    expect(routeIsOnePlace([[85.3, 27.7], [85.30001, 27.70001]])).toBe(true);
+    expect(routeIsOnePlace([[85.3, 27.7], [83.98, 28.2]])).toBe(false);
+  });
+
+  it("builds a Nepal-limited geocoding URL only when a country is given", () => {
+    expect(geocodeUrl("Pokhara", 8, "NP")).toContain("&countryCode=NP");
+    expect(geocodeUrl("Pokhara")).not.toContain("countryCode");
+    expect(geocodeUrl("Pokhara")).toContain("name=Pokhara");
   });
 });

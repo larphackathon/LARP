@@ -208,3 +208,10 @@ export function parseRouteText(text: string): { ok: true; coordinates: LonLat[] 
   }
   return { ok: true, coordinates: coords };
 }
+
+/** True when a route has two or more points but they are all the same place (within about 10 m). */
+export function routeIsOnePlace(route: readonly LonLat[]): boolean {
+  if (route.length < 2) return false;
+  const [lon0, lat0] = route[0];
+  return route.every(([lon, lat]) => Math.abs(lon - lon0) < 1e-4 && Math.abs(lat - lat0) < 1e-4);
+}

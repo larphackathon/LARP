@@ -75,8 +75,8 @@ const PAIRS: [string, string, number, string][] = [
 ];
 
 describe("theme registry", () => {
-  it("has the five themes, unique ids, and a default that exists", () => {
-    expect(THEMES.map((t) => t.id)).toEqual(["light", "dark", "midnight", "nature", "dawn"]);
+  it("has the four themes, unique ids, and a default that exists", () => {
+    expect(THEMES.map((t) => t.id)).toEqual(["light", "dark", "midnight", "nature"]);
     expect(new Set(THEMES.map((t) => t.id)).size).toBe(THEMES.length);
     expect(isThemeId(DEFAULT_THEME)).toBe(true);
     expect(isThemeId("neon")).toBe(false);
@@ -105,7 +105,8 @@ describe("theme registry", () => {
       return { ...set };
     };
     expect(run("midnight", false)).toEqual({ "data-theme": "midnight", "data-scheme": "dark" });
-    expect(run("dawn", true)).toEqual({ "data-theme": "dawn", "data-scheme": "light" });
+    expect(run("nature", true)).toEqual({ "data-theme": "nature", "data-scheme": "light" });
+    expect(run("dawn", true)).toEqual({ "data-theme": "dark", "data-scheme": "dark" }); // a removed theme falls back to the OS preference
     expect(run(null, true)).toEqual({ "data-theme": "dark", "data-scheme": "dark" });
     expect(run(null, false)).toEqual({ "data-theme": "light", "data-scheme": "light" });
     expect(run("deleted-theme", false)["data-theme"]).toBe("light");
