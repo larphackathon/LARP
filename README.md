@@ -13,6 +13,8 @@ valid, where it came from and how old it is.
 
 Team 29
 
+<img src="docs/photos/second-place-award.jpg" alt="The team receiving the second-place award and medals at the Trinity International SSN College Hackathon, organised by HISSAN and managed by Lets Learn" width="560">
+
 </div>
 
 > **Status:** prototype for evaluation, not an official warning system. Alert delivery is simulated and nothing is
@@ -147,18 +149,17 @@ every page, chart and map basemap.
 
 | Theme | Scheme | Character |
 | --- | --- | --- |
-| Premium Light | light | Calm, high-contrast default in the brand's Mist and Fjord |
-| Premium Dark | dark | Night and Ink, with Glacier accents |
-| Midnight | dark | Deeper, bluer, lower glare |
-| Pahad | light | Nature-inspired greens and stone |
-| Himal Dawn | dark | Warm, low-light palette with the Dawn accent |
+| Premium Light | light | Neutral white and cool grey, Fjord-blue accent. The default |
+| Premium Dark | dark | Charcoal (about #0f1113, never pure black) with a bright glacier accent |
+| Midnight | dark | Deep navy with a cyan accent, lower glare |
+| Nature | light | Sage and cream with hill-country greens |
 
 Every theme is checked by an automated WCAG contrast test (`app/test/themes.test.ts`). Colour is never the only
 carrier of meaning: levels also carry text and icons.
 
-| Premium Dark | Midnight | Pahad | Himal Dawn |
-| --- | --- | --- | --- |
-| ![Premium Dark](docs/screenshots/dashboard-dark.jpg) | ![Midnight](docs/screenshots/dashboard-midnight.jpg) | ![Pahad](docs/screenshots/dashboard-pahad.jpg) | ![Himal Dawn](docs/screenshots/dashboard-dawn.jpg) |
+| Premium Dark | Midnight | Nature |
+| --- | --- | --- |
+| ![Premium Dark](docs/screenshots/dashboard-dark.jpg) | ![Midnight](docs/screenshots/dashboard-midnight.jpg) | ![Nature](docs/screenshots/dashboard-pahad.jpg) |
 
 ## Tech stack
 
