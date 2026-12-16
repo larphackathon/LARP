@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, Globe2, Loader2, MessageSquarePlus, RotateCcw, Send, Square, Trash2, X, XCircle } from "lucide-react";
+import { AlertTriangle, Check, Copy, Globe2, Loader2, MessageSquarePlus, Mic, RotateCcw, Send, Square, Trash2, X } from "lucide-react";
+import { historyFor, INTERRUPTED, OFFLINE, readEvents, requestErrorMessage, SingleFlight } from "@/ai/client";
 import { takeHandoff, type AssistantContext } from "@/ai/context";
-import type { AssistantEvent, AssistantStatus, ChatMessage, ConversationDetail, ConversationSummary, ToolActivity } from "@/ai/messages";
-import type { SourceRef } from "@/ai/types";
+import type { AssistantStatus, ChatMessage, ConversationDetail, ConversationSummary } from "@/ai/messages";
 import { Button } from "@/components/ui/button";
 import { KindBadge } from "@/components/ui/kind-badge";
 import { cn } from "@/lib/cn";
+import { SourceList, ToolLine } from "@/components/assistant/answer-parts";
+import { openSaathi } from "@/components/assistant/assistant-launcher";
+import { SaathiRobot } from "@/components/assistant/saathi-robot";
 import { Markdown } from "./markdown";
 
 /**
@@ -34,29 +37,6 @@ function uid() {
   return Math.random().toString(36).slice(2);
 }
 
-async function readEvents(res: Response, onEvent: (e: AssistantEvent) => void) {
-  const reader = res.body!.getReader();
-  const dec = new TextDecoder();
-  let buf = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    let cut: number;
-    while ((cut = buf.indexOf("\n\n")) !== -1) {
-      const block = buf.slice(0, cut);
-      buf = buf.slice(cut + 2);
-      if (block.startsWith("data: ")) {
-        try {
-          onEvent(JSON.parse(block.slice(6)) as AssistantEvent);
-        } catch {
-          /* ignore a malformed event */
-        }
-      }
-    }
-  }
-}
-
 export function AssistantWorkspace() {
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
@@ -70,6 +50,12 @@ export function AssistantWorkspace() {
   const [notice, setNotice] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Synchronous guard: React state updates are async, so `busy` alone lets a double click send twice.
+  const flight = useRef(new SingleFlight());
+  const messagesRef = useRef<ChatMessage[]>([]);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
   const endRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -118,9 +104,10 @@ export function AssistantWorkspace() {
 
   const send = useCallback(
     async (opts: { text?: string; regenerate?: boolean }) => {
-      if (busy) return;
       const text = (opts.text ?? "").trim();
       if (!opts.regenerate && !text) return;
+      if (!flight.current.begin()) return;
+      const history = historyFor(messagesRef.current);
       setRequestError(null);
       setNotice(null);
       setBusy(true);
@@ -143,14 +130,19 @@ export function AssistantWorkspace() {
         const res = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ conversationId: convId ?? undefined, message: opts.regenerate ? undefined : text, context: sentContext, mode: research ? "research" : "data", regenerate: opts.regenerate || undefined }),
+          body: JSON.stringify({ conversationId: convId ?? undefined, message: opts.regenerate ? undefined : text, context: sentContext, mode: research ? "research" : "data", regenerate: opts.regenerate || undefined, history: convId && history.length ? history : undefined }),
           signal: ctl.signal,
+        }).catch((err: unknown) => {
+          if (ctl.signal.aborted) throw err;
+          throw new RequestFailure(OFFLINE, true);
         });
         if (!res.ok || !res.body) {
-          const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-          throw new Error(body?.error?.message ?? `The assistant answered with HTTP ${res.status}.`);
+          const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+          const r = requestErrorMessage(res.status, body);
+          if (res.status === 404 && convId) setConvId(null);
+          throw new RequestFailure(r.message, r.retryable);
         }
-        await readEvents(res, (e) => {
+        const result = await readEvents(res, (e) => {
           switch (e.type) {
             case "conversation":
               setConvId(e.conversation.id);
@@ -185,24 +177,43 @@ export function AssistantWorkspace() {
               break;
           }
         });
+        // The stream ended without a final event: the connection dropped or the server hit a limit.
+        if (!result.terminal) throw new RequestFailure(INTERRUPTED, true);
         setNotice(null);
       } catch (err) {
+        setNotice(null);
         if (ctl.signal.aborted) {
           updateLast((m) => ({ ...m, status: "stopped" }));
         } else {
-          const msg = err instanceof Error ? err.message : "The request failed.";
-          setRequestError(msg);
-          updateLast((m) => ({ ...m, status: "error", error: { code: "request", message: msg, retryable: true } }));
+          const failure = err instanceof RequestFailure ? err : new RequestFailure(INTERRUPTED, true);
+          updateLast((m) => ({ ...m, status: "error", error: { code: "request", message: failure.message, retryable: failure.retryable } }));
           if (tempUser && !convId) setDraft(text);
         }
       } finally {
+        flight.current.end();
         setBusy(false);
         abortRef.current = null;
         void refreshList();
       }
     },
-    [busy, context, convId, refreshList, research],
+    [context, convId, refreshList, research],
   );
+
+  /** Retry the last question: regenerate on the server when it has the conversation, otherwise send it again. */
+  const retry = useCallback(() => {
+    const ms = messagesRef.current;
+    const lastUser = [...ms].reverse().find((m) => m.role === "user");
+    if (convId && lastUser && !lastUser.id.startsWith("local-")) {
+      void send({ regenerate: true });
+      return;
+    }
+    if (!lastUser) return;
+    setMessages((cur) => {
+      const i = cur.lastIndexOf(lastUser);
+      return i === -1 ? cur : cur.slice(0, i);
+    });
+    void send({ text: lastUser.text });
+  }, [convId, send]);
 
   // A question handed over from another page ("Ask about this chart") is sent once the assistant is ready.
   useEffect(() => {
@@ -293,6 +304,11 @@ export function AssistantWorkspace() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {status?.voice?.available && (
+              <Button size="sm" variant="secondary" onClick={openSaathi}>
+                <Mic className="h-4 w-4" aria-hidden /> Talk with Saathi
+              </Button>
+            )}
             <KindBadge kind="ai_interpretation" />
             {messages.length > 0 && convId && (
               <Button size="sm" variant="ghost" onClick={() => remove(convId)} disabled={busy}>
@@ -315,7 +331,7 @@ export function AssistantWorkspace() {
                 {m.role === "user" ? (
                   <UserBubble m={m} />
                 ) : (
-                  <AnswerPanel m={m} canRegenerate={!busy && m === lastAssistant && !!convId && m.status !== "streaming"} onRegenerate={() => send({ regenerate: true })} onRetry={() => send({ regenerate: true })} />
+                  <AnswerPanel m={m} canRegenerate={!busy && m === lastAssistant && !!convId && m.status !== "streaming"} canRetry={!busy && m === lastAssistant && m.status === "error"} onRegenerate={() => send({ regenerate: true })} onRetry={retry} />
                 )}
               </li>
             ))}
@@ -395,12 +411,8 @@ export function AssistantWorkspace() {
 
 function AssistantMark() {
   return (
-    <span className="grid h-9 w-9 place-items-center rounded-full bg-kind-ai/15 text-kind-ai" aria-hidden>
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6">
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M3.8 9.5c3 1.6 5.4 1.6 8.2 0s5.2-1.6 8.2 0M3.8 14.5c3 1.6 5.4 1.6 8.2 0s5.2-1.6 8.2 0" />
-        <path d="M12 3.5v17" strokeDasharray="1.5 2" />
-      </svg>
+    <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-kind-ai/15" aria-hidden>
+      <SaathiRobot variant="head" className="h-8 w-8" />
     </span>
   );
 }
@@ -452,52 +464,13 @@ function UserBubble({ m }: { m: ChatMessage }) {
   );
 }
 
-function ToolLine({ t }: { t: ToolActivity }) {
-  return (
-    <li className="flex items-start gap-2 text-small">
-      {t.status === "running" ? (
-        <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-ink-3" aria-hidden />
-      ) : t.status === "done" ? (
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" aria-hidden />
-      ) : (
-        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
-      )}
-      <span className="min-w-0">
-        <span className="text-ink">{t.activity}</span>
-        <span className="sr-only">{t.status === "running" ? " (running)" : t.status === "done" ? " (done)" : " (failed)"}</span>
-        <span className="ml-1.5 font-mono text-micro text-ink-3">{t.name}</span>
-        {t.summary && <span className="block text-micro text-ink-3">{t.status === "error" ? "Failed: " : ""}{t.summary}{t.ms !== undefined ? ` · ${(t.ms / 1000).toFixed(1)} s` : ""}</span>}
-      </span>
-    </li>
-  );
+class RequestFailure extends Error {
+  constructor(message: string, public retryable: boolean) {
+    super(message);
+  }
 }
 
-function SourceList({ sources }: { sources: SourceRef[] }) {
-  if (!sources.length) return null;
-  return (
-    <div className="mt-3 border-t border-line pt-2.5">
-      <h4 className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-ink-3">Data used ({sources.length})</h4>
-      <ol className="space-y-1.5">
-        {sources.map((s, i) => (
-          <li key={`${s.sourceId}-${s.dataset}-${i}`} className="text-small">
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-strong">
-              {s.name}
-              <ExternalLink className="h-3 w-3" aria-hidden />
-            </a>
-            {s.dataset && <span className="ml-1.5 font-mono text-micro text-ink-3">{s.dataset}</span>}
-            <span className="block text-micro text-ink-3">
-              {[s.kind && `Kind: ${s.kind}`, s.period?.from && `Period: ${s.period.from.slice(0, 10)}${s.period.to && s.period.to !== s.period.from ? ` to ${s.period.to.slice(0, 10)}` : ""}`, s.coverage && `Coverage: ${s.coverage}`, s.retrievedAt && `Retrieved ${dateFmt.format(new Date(s.retrievedAt))}`, s.licence]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessage; canRegenerate: boolean; onRegenerate: () => void; onRetry: () => void }) {
+function AnswerPanel({ m, canRegenerate, canRetry, onRegenerate, onRetry }: { m: ChatMessage; canRegenerate: boolean; canRetry: boolean; onRegenerate: () => void; onRetry: () => void }) {
   const [copied, setCopied] = useState(false);
   const streaming = m.status === "streaming";
   const copy = async () => {
@@ -534,7 +507,7 @@ function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessa
       {m.error && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-control border border-danger/40 bg-danger-soft px-2.5 py-1.5 text-small text-danger" role="alert">
           <AlertTriangle className="h-4 w-4" aria-hidden /> {m.error.message}
-          {m.error.retryable && canRegenerate && (
+          {m.error.retryable && (canRegenerate || canRetry) && (
             <Button size="sm" variant="secondary" onClick={onRetry}>
               <RotateCcw className="h-4 w-4" aria-hidden /> Retry
             </Button>

@@ -69,6 +69,10 @@ export type ProviderEvent =
 export type AIErrorCode =
   | "not_configured"
   | "rate_limited"
+  /** The key's daily quota (or another non-per-minute quota) is used up: waiting seconds will not help */
+  | "quota_exhausted"
+  /** Prepay credits depleted or billing not enabled (HTTP 402 / failed_precondition) */
+  | "billing"
   | "unavailable"
   | "timeout"
   | "invalid_request"
@@ -85,6 +89,8 @@ export class AIError extends Error {
     message: string,
     public retryable = false,
     public retryAfterS?: number,
+    /** Provider HTTP status, for diagnostics only (never shown) */
+    public httpStatus?: number,
   ) {
     super(message);
     this.name = "AIError";
@@ -102,7 +108,10 @@ export interface TurnRequest {
   maxOutputTokens: number;
   thinkingLevel: string;
   signal: AbortSignal;
+  /** Hard limit for one model call, including its stream */
   timeoutMs: number;
+  /** Longest wait for the first or next stream event before the call counts as stalled */
+  idleTimeoutMs?: number;
 }
 
 export interface AIProvider {

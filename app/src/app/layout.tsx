@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import { AppShell } from "@/components/shell/app-shell";
 import { site } from "@/config/site";
 import "./globals.css";
@@ -15,6 +15,15 @@ const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   display: "swap",
+});
+
+// Nepali text (captions, the robot's chest label). Loaded only when a page shows Devanagari.
+const devanagari = Noto_Sans_Devanagari({
+  variable: "--font-devanagari",
+  subsets: ["devanagari"],
+  weight: ["400", "600"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -34,7 +43,7 @@ const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");if(!t&
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${instrument.variable} ${plexMono.variable}`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${instrument.variable} ${plexMono.variable} ${devanagari.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

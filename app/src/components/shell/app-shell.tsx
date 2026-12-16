@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
+import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 import { Dialog } from "@/components/ui/dialog";
 import { ToastProvider } from "@/components/ui/toast";
 import { WorkspaceProvider } from "@/components/workspace/workspace-context";
@@ -79,6 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavList onNavigate={() => setDrawer(false)} />
           </div>
         </Dialog>
+        <AssistantLauncher />
       </ToastProvider>
     </WorkspaceProvider>
   );

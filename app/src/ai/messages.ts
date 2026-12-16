@@ -76,4 +76,6 @@ export interface AssistantStatus {
   limits: { messagesPerMinute: number; maxMessageChars: number; maxTurnsPerConversation: number; conversationHours: number };
   usage: { since: string; requests: number; inputTokens: number; outputTokens: number; errors: number; rateLimited: number };
   privacy: string;
+  /** Saathi's voice conversations (Gemini Live) */
+  voice: { available: boolean; model: string };
 }

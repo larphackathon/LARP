@@ -17,6 +17,47 @@ import { serverEnv } from "@/server/env";
 export const DEFAULT_MODEL = "gemini-3.8-flash";
 const MODEL_ID = /^[a-z0-9][a-z0-9.\-]{2,63}$/;
 
+/**
+ * Voice (Gemini Live API), checked 14 Dec 2026 on ai.google.dev/gemini-api/docs/live-api:
+ * - gemini-3.8-live is the current Live model (3.1 Flash Live is marked legacy). Native audio:
+ *   16-bit PCM in at 16 kHz, 16-bit PCM out at 24 kHz, automatic voice activity detection and
+ *   barge-in, output only as AUDIO (text comes from output transcription), 99 languages including
+ *   Nepali ("ne"), switched automatically (no language code can be set).
+ * - Browser sessions use single-use ephemeral tokens minted on the server (v1beta). A connection
+ *   lasts about 10 minutes and an audio session 15 minutes; session resumption continues it.
+ */
+export const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
+
+export interface VoiceConfig {
+  enabled: boolean;
+  model: string;
+  apiVersion: "v1beta" | "v1alpha";
+  /** Prebuilt Gemini voice */
+  voiceName: string;
+  /** Token lifetime: the whole voice session must end before this */
+  sessionMs: number;
+  /** Window in which the browser must open the session with a new token */
+  connectWindowMs: number;
+  /** Voice session ends by itself after this long without the person speaking */
+  idleMs: number;
+  /** Largest tool result sent back to the Live model */
+  maxToolResultChars: number;
+}
+
+export function voiceConfig(): VoiceConfig {
+  const env = serverEnv();
+  return {
+    enabled: Boolean(env.GEMINI_API_KEY) && env.AI_VOICE === "on",
+    model: modelOrNull(env.GEMINI_LIVE_MODEL) ?? DEFAULT_LIVE_MODEL,
+    apiVersion: "v1beta",
+    voiceName: "Kore",
+    sessionMs: 14 * 60_000,
+    connectWindowMs: 60_000,
+    idleMs: 3 * 60_000,
+    maxToolResultChars: 8_000,
+  };
+}
+
 export interface AiConfig {
   provider: "gemini";
   configured: boolean;
@@ -35,8 +76,16 @@ export interface AiConfig {
   maxToolCalls: number;
   /** Whole-turn timeout */
   turnTimeoutMs: number;
-  /** One model call, including its stream */
+  /** One model call, including its stream (enforced by the provider's own timer, see docs/assistant.md) */
   callTimeoutMs: number;
+  /** A model call with no stream event for this long counts as stalled and times out */
+  idleTimeoutMs: number;
+  /** Model call attempts per round, counting the first one (bounded retries for transient errors only) */
+  maxAttempts: number;
+  /** Longest provider-requested wait (Retry-After) the server will sit through before telling the person instead */
+  maxRetryWaitS: number;
+  /** Turns answered at once by one server instance; more get a quick "busy" reply instead of piling onto the key's quota */
+  maxConcurrentTurns: number;
   /** Interactions are kept by Google for 1 day on the free tier and 55 days on paid. We keep less. */
   conversationTtlMs: number;
   maxConversationsPerOwner: number;
@@ -64,8 +113,14 @@ export function aiConfig(): AiConfig {
     thinkingLevel: "low",
     maxRounds: 6,
     maxToolCalls: 12,
+    // Vercel Hobby with Fluid compute allows 300 s per function call (vercel.com/docs/functions/
+    // configuring-functions/duration, checked 14 Dec 2026); a turn ends well inside that.
     turnTimeoutMs: 170_000,
-    callTimeoutMs: 60_000,
+    callTimeoutMs: 90_000,
+    idleTimeoutMs: 45_000,
+    maxAttempts: 3,
+    maxRetryWaitS: 20,
+    maxConcurrentTurns: 8,
     conversationTtlMs: 20 * 60 * 60 * 1000,
     maxConversationsPerOwner: 20,
     maxTurnsPerConversation: 40,

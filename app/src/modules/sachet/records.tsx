@@ -118,8 +118,12 @@ export function AssessmentItem({ a }: { a: AssessmentView }) {
         {a.isDemo && <DemoBadge />}
         {a.expired && <span className="rounded-badge border border-warning/40 px-1 font-mono text-micro text-warning">Expired</span>}
       </div>
-      <p className="mt-1 max-w-[75ch] text-small text-ink-2">{a.explanation}</p>
-      <p className="mt-1 text-small text-ink-3">{RISK_LEVEL_META[a.level].meaning}</p>
+      <p className="mt-1 text-small text-ink-2">{RISK_LEVEL_META[a.level].meaning}</p>
+      {/* The full explanation repeats the fields below in one paragraph; folded so the list stays scannable */}
+      <details className="group mt-1 max-w-[75ch]">
+        <summary className="cursor-pointer text-small text-accent underline-offset-2 hover:underline">Why this level?</summary>
+        <p className="mt-1 text-small text-ink-2">{a.explanation}</p>
+      </details>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-micro text-ink-3">
         <span>
           <span className="text-ink-2">Confidence</span> {a.confidence}: {a.confidenceReason}

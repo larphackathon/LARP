@@ -8,6 +8,7 @@ import type { AssistantEvent, ChatMessage, ToolActivity } from "./messages";
 import { contextBlock, PROMPT_VERSION, systemInstruction } from "./prompts/system";
 import { executeTool, resultForModel, toolDeclarations, TOOLS } from "./tools";
 import { AIError, isAIError, type AIProvider, type ProviderEvent, type SourceRef, type ToolCall, type ToolResultInput, type TurnRequest, type WebRef } from "./types";
+import { aiLog } from "./log";
 import { recordCall, recordError } from "./usage";
 
 /**
@@ -16,16 +17,57 @@ import { recordCall, recordError } from "./usage";
  * a fixed number of rounds. Sources shown under the answer come only from executed tool results.
  */
 
+
+/** "45 s", "12 minutes", "5.7 hours": a wait in words a person can act on. */
+export function formatWait(seconds: number): string {
+  const s = Math.max(1, Math.ceil(seconds));
+  if (s < 90) return `${s} s`;
+  if (s < 90 * 60) return `${Math.round(s / 60)} minutes`;
+  return `${Math.round((s / 3600) * 10) / 10} hours`;
+}
+
+/**
+ * The error to show when the provider asks for a wait longer than we will hold the turn open.
+ * A wait of 15 minutes or more is a used-up quota (Gemini's free tier resets daily at midnight
+ * Pacific time), not a per-minute limit, so it says so instead of "try again in a minute".
+ */
+export function longWaitError(e: AIError, retryAfterS: number): AIError {
+  const wait = formatWait(retryAfterS);
+  if (retryAfterS >= 15 * 60) {
+    return new AIError(
+      "quota_exhausted",
+      `The AI service has used up its Gemini allowance for now: Gemini asked to wait about ${wait}. The free tier resets daily at midnight Pacific time. The rest of Sachet keeps working.`,
+      false,
+      retryAfterS,
+      e.httpStatus,
+    );
+  }
+  const why = e.code === "rate_limited" ? "Gemini's rate limit for this key was reached" : "Gemini is overloaded";
+  return new AIError(e.code, `Sachet is temporarily busy: ${why}. Please try again in about ${wait}.`, true, retryAfterS, e.httpStatus);
+}
+
 export interface TurnInput {
   text: string;
   context?: AssistantContext;
   mode: "data" | "research";
+  /**
+   * Last messages as the browser remembers them. Used only when this server has no state for the
+   * conversation (a new server instance after a restart or deploy), so a follow-up keeps its context.
+   */
+  recap?: { role: "user" | "assistant"; text: string }[];
 }
 
 type Emit = (e: AssistantEvent) => void;
 
+/** Abort reason the route uses when the whole turn runs out of time (so it is not shown as "Stopped"). */
+export const TURN_TIMEOUT = "turn_timeout";
+
+/** Errors worth an automatic retry: transient by Google's error reference. Everything else is shown at once. */
+const RETRYABLE = new Set(["rate_limited", "unavailable", "timeout", "bad_response"]);
+
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
+    if (signal.aborted) return reject(new AIError("cancelled", "Stopped."));
     const t = setTimeout(resolve, ms);
     signal.addEventListener("abort", () => {
       clearTimeout(t);
@@ -43,11 +85,15 @@ export function backoffMs(attempt: number, retryAfterS?: number, rand = Math.ran
   return Math.round(base / 2 + rand() * (base / 2));
 }
 
-function recap(c: Conversation): string {
-  const last = c.messages.filter((m) => m.status !== "error").slice(-6);
+function recapBlock(items: { role: string; text: string }[], why: string): string {
+  const last = items.filter((m) => m.text.trim()).slice(-6);
   if (!last.length) return "";
-  const lines = last.map((m) => `${m.role === "user" ? "Person" : "Assistant"}: ${m.text.replace(/\s+/g, " ").slice(0, 600)}`);
-  return `<earlier_conversation_recap>\nThe stored conversation state expired, so here is a short recap of the last messages. Numbers in it must be re-checked with tools before reuse.\n${lines.join("\n")}\n</earlier_conversation_recap>\n\n`;
+  const lines = last.map((m) => `${m.role === "user" ? "Person" : "Assistant"}: ${m.text.replace(/\s+/g, " ").replace(/<\/?earlier_conversation_recap>/g, "").slice(0, 600)}`);
+  return `<earlier_conversation_recap>\n${why} Numbers in it must be re-checked with tools before reuse.\n${lines.join("\n")}\n</earlier_conversation_recap>\n\n`;
+}
+
+function recap(c: Conversation): string {
+  return recapBlock(c.messages.filter((m) => m.status !== "error"), "The stored conversation state expired, so here is a short recap of the last messages.");
 }
 
 export async function runTurn(opts: {
@@ -59,8 +105,14 @@ export async function runTurn(opts: {
   emit: Emit;
   signal: AbortSignal;
   now?: () => Date;
+  /** Correlates log lines for this turn; never shown */
+  requestId?: string;
 }): Promise<ChatMessage> {
   const { provider, config, conversation: conv, input, assistant: msg, emit, signal } = opts;
+  const requestId = opts.requestId ?? randomUUID();
+  const startedAt = Date.now();
+  const maxAttempts = Math.max(1, config.maxAttempts ?? 4);
+  const maxWaitS = config.maxRetryWaitS ?? 30;
   const today = (opts.now?.() ?? new Date()).toISOString().slice(0, 10);
   const webSearch = input.mode === "research" && config.webResearch;
   const system = systemInstruction({ today, webResearch: webSearch });
@@ -73,7 +125,8 @@ export async function runTurn(opts: {
   let model = conv.model ?? config.model;
   let usedFallback = false;
 
-  const userText = (input.context ? contextBlock(JSON.stringify({ type: input.context.type, title: input.context.title, page: input.context.page ?? null, data: input.context.data })) + "\n\n" : "") + input.text;
+  const browserRecap = input.recap?.length && !conv.interactionId ? recapBlock(input.recap, "This server does not have the earlier part of this conversation (it restarted, or it was a voice conversation), so here is a short recap of the last messages as the person's browser kept them.") : "";
+  const userText = browserRecap + (input.context ? contextBlock(JSON.stringify({ type: input.context.type, title: input.context.title, page: input.context.page ?? null, data: input.context.data })) + "\n\n" : "") + input.text;
   let next: TurnRequest["input"] = { kind: "text", text: userText };
   let previous = conv.interactionId;
   let recapped = false;
@@ -92,6 +145,7 @@ export async function runTurn(opts: {
       for (let attempt = 0; ; attempt++) {
         roundText = "";
         calls.length = 0;
+        const callStart = Date.now();
         try {
           const stream = provider.stream({
             model,
@@ -104,6 +158,7 @@ export async function runTurn(opts: {
             thinkingLevel: config.thinkingLevel,
             signal,
             timeoutMs: config.callTimeoutMs,
+            idleTimeoutMs: config.idleTimeoutMs,
           });
           for await (const ev of stream) {
             if (ev.type === "text") {
@@ -121,9 +176,10 @@ export async function runTurn(opts: {
           }
           break;
         } catch (err) {
-          const e = isAIError(err) ? err : new AIError("unknown", "Unexpected error.", true);
-          recordError(e.code === "rate_limited");
-          console.warn(`[assistant] Gemini call failed: ${e.code} (attempt ${attempt + 1}, model ${model})`);
+          const e = isAIError(err) ? err : new AIError("unknown", "Your request could not be completed. Please try again.", true);
+          if (e.code === "cancelled") throw e;
+          recordError(e.code === "rate_limited" || e.code === "quota_exhausted");
+          aiLog({ requestId, event: "call_failed", model, code: e.code, status: e.httpStatus, attempt: attempt + 1, round, ms: Date.now() - callStart });
           // Never retry once text from this round has reached the person: they would see it twice.
           if (roundText) throw e;
           if (e.code === "state_expired" && previous && !recapped && round === 0) {
@@ -133,7 +189,7 @@ export async function runTurn(opts: {
             emit({ type: "status", text: "The earlier part of this conversation expired at Gemini. Continuing with a short recap." });
             continue;
           }
-          if ((e.code === "invalid_request" || ((e.code === "rate_limited" || e.code === "unavailable") && attempt >= 2)) && config.fallbackModel && !usedFallback && model !== config.fallbackModel && round === 0) {
+          if ((e.code === "invalid_request" || e.code === "quota_exhausted" || ((e.code === "rate_limited" || e.code === "unavailable") && attempt + 1 >= maxAttempts)) && config.fallbackModel && !usedFallback && model !== config.fallbackModel && round === 0) {
             usedFallback = true;
             model = config.fallbackModel;
             previous = null;
@@ -141,9 +197,16 @@ export async function runTurn(opts: {
             emit({ type: "status", text: `The main model is busy or unavailable; using the fallback you configured: ${model}.` });
             continue;
           }
-          if (e.retryable && attempt < 3 && e.code !== "cancelled") {
+          if (e.retryable && RETRYABLE.has(e.code) && attempt + 1 < maxAttempts) {
+            // A provider that asks for a long wait gets an honest answer now instead of a silent minute.
+            if (e.retryAfterS !== undefined && e.retryAfterS > maxWaitS) {
+              throw longWaitError(e, e.retryAfterS);
+            }
             const wait = backoffMs(attempt, e.retryAfterS, Math.random, e.code === "rate_limited");
-            emit({ type: "status", text: e.code === "rate_limited" ? `Gemini's rate limit was reached. Waiting ${Math.ceil(wait / 1000)} s.` : `Gemini did not answer. Trying again in ${Math.ceil(wait / 1000)} s.` });
+            // Never wait past the turn's own deadline: fail now with the real reason instead.
+            if (Date.now() - startedAt + wait + 5_000 > config.turnTimeoutMs) throw e;
+            aiLog({ requestId, event: "call_retry", model, code: e.code, attempt: attempt + 1, round, waitMs: wait });
+            emit({ type: "status", text: e.code === "rate_limited" ? `Sachet is busy (Gemini's rate limit). Trying again in ${Math.ceil(wait / 1000)} s.` : `Gemini did not answer. Trying again in ${Math.ceil(wait / 1000)} s.` });
             await sleep(wait, signal);
             continue;
           }
@@ -194,6 +257,12 @@ export async function runTurn(opts: {
         continue;
       }
 
+      if (status === "completed" && !msg.text.trim()) {
+        // Blocked or empty output: nothing to show and nothing to build the next turn on.
+        msg.status = "error";
+        msg.error = { code: "empty", message: "Gemini returned an empty answer. Please try again or rephrase the question.", retryable: true };
+        break;
+      }
       conv.interactionId = previous;
       conv.model = model;
       msg.status = status === "completed" ? "complete" : "incomplete";
@@ -209,12 +278,16 @@ export async function runTurn(opts: {
       msg.error = { code: "round_limit", message: "The question needed more data look-ups than allowed for one message. Try a narrower question.", retryable: false };
     }
   } catch (err) {
-    const e = isAIError(err) ? err : new AIError("unknown", "Unexpected error.", true);
+    let e = isAIError(err) ? err : new AIError("unknown", "Your request could not be completed. Please try again.", true);
+    if (e.code === "cancelled" && signal.reason === TURN_TIMEOUT) {
+      e = new AIError("timeout", "This question took longer than Sachet allows for one answer. Please try again, or ask a narrower question.", true);
+    }
     msg.status = e.code === "cancelled" ? "stopped" : "error";
     if (e.code !== "cancelled") msg.error = { code: e.code, message: e.message, retryable: e.retryable };
     // The interrupted interaction is not used as the base for the next turn.
   }
 
+  aiLog({ requestId, event: "turn_done", model, outcome: msg.status === "complete" ? "complete" : msg.status === "stopped" ? "stopped" : msg.status === "incomplete" ? "incomplete" : "error", code: msg.error?.code, ms: Date.now() - startedAt });
   msg.model = model;
   msg.sources = [...sources.values()];
   msg.webSources = [...webSources.values()];

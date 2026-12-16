@@ -57,6 +57,14 @@ describe("/api/sachet/areas", () => {
     expect(geo.features[0].geometry.type).toBe("MultiPolygon");
   });
 
+  it("lets the CDN cache boundary GeoJSON (reference data), but not the plain list", async () => {
+    const { GET } = await import("@/app/api/sachet/areas/route");
+    const geo = await GET(req("/api/sachet/areas?level=district&format=geojson"));
+    expect(geo.headers.get("cache-control")).toContain("s-maxage=86400");
+    const list = await GET(req("/api/sachet/areas?level=district"));
+    expect(list.headers.get("cache-control")).not.toContain("s-maxage");
+  });
+
   it("returns 400 for a bad level or parent", async () => {
     const { GET } = await import("@/app/api/sachet/areas/route");
     expect((await GET(req("/api/sachet/areas?level=ward2"))).status).toBe(400);

@@ -13,12 +13,20 @@ export function clientIp(req: Request): string {
 }
 
 const LIMITS = {
-  /** 60 requests per minute per IP, burst 60 (a dashboard page fans out to about 15 calls) */
-  api: { burst: 60, perSecond: 1 },
+  /**
+   * 240 requests per minute per IP, burst 240. A dashboard page fans out to about 15 calls, and many people
+   * can share one address (a venue or office Wi-Fi), so 60 a minute ran out after four quick page changes.
+   * Provider budgets are still enforced separately per adapter, so this does not raise upstream load limits.
+   */
+  api: { burst: 240, perSecond: 4 },
   /** Map tiles: a view loads 20 to 60 tiles per layer, so 600 a minute with a burst of 300 */
   tiles: { burst: 300, perSecond: 10 },
   /** Assistant messages: each can trigger several model and tool calls (6 a minute, burst 6) */
   assistant: { burst: 6, perSecond: 0.1 },
+  /** Voice session tokens: one per voice conversation; 4 at once, then one every 2 minutes per IP */
+  voiceToken: { burst: 4, perSecond: 1 / 120 },
+  /** Read-only tool calls made during a voice conversation: 20 at once, then one a second */
+  voiceTool: { burst: 20, perSecond: 1 },
   /** Sachet governance actions (verify, draft, approve, simulate...): 30 a minute, burst 30 */
   action: { burst: 30, perSecond: 0.5 },
   /** Public report intake: 5 per 10 minutes per IP (Prompt 5) */
