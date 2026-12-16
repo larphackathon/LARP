@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { historyFor, INTERRUPTED, OFFLINE, readEvents, requestErrorMessage, SingleFlight } from "./client";
-import type { ChatMessage } from "./messages";
+import type { AssistantContext } from "./context";
+import { guideAnswer } from "./guide";
+import { GUIDE_MODEL, type ChatMessage } from "./messages";
 import type { VoiceToolActivity } from "./voice/session";
 
 /**
@@ -51,7 +53,7 @@ export function useAssistantChat() {
     });
 
   const send = useCallback(
-    async (raw: string) => {
+    async (raw: string, context?: AssistantContext) => {
       const text = raw.trim();
       if (!text || !flight.current.begin()) return false;
       const history = historyFor(messagesRef.current);
@@ -67,7 +69,7 @@ export function useAssistantChat() {
         const res = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ conversationId: useConv ?? undefined, message: text, mode: "data", history: history.length && (useConv || freshWithRecap) ? history : undefined }),
+          body: JSON.stringify({ conversationId: useConv ?? undefined, message: text, mode: "data", context, history: history.length && (useConv || freshWithRecap) ? history : undefined }),
           signal: ctl.signal,
         }).catch((e: unknown) => {
           if (ctl.signal.aborted) throw e;
@@ -77,7 +79,7 @@ export function useAssistantChat() {
           const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
           const r = requestErrorMessage(res.status, body);
           if (res.status === 404) setConvId(null);
-          throw Object.assign(new Error(r.message), { retryable: r.retryable });
+          throw Object.assign(new Error(r.message), { retryable: r.retryable, code: r.code });
         }
         const result = await readEvents(res, (e) => {
           switch (e.type) {
@@ -118,8 +120,8 @@ export function useAssistantChat() {
       } catch (err) {
         if (ctl.signal.aborted) updateLast((m) => ({ ...m, status: "stopped" }));
         else {
-          const e = err as Error & { retryable?: boolean };
-          updateLast((m) => ({ ...m, status: "error", error: { code: "request", message: e.message || INTERRUPTED, retryable: e.retryable ?? true } }));
+          const e = err as Error & { retryable?: boolean; code?: string };
+          updateLast((m) => ({ ...m, status: "error", error: { code: e.code ?? "request", message: e.message || INTERRUPTED, retryable: e.retryable ?? true } }));
         }
       } finally {
         setNotice(null);
@@ -135,7 +137,7 @@ export function useAssistantChat() {
   /** Re-asks the last typed question after a failure. */
   const retry = useCallback(() => {
     const ms = messagesRef.current;
-    const lastUser = [...ms].reverse().find((m) => m.role === "user" && !m.voice);
+    const lastUser = [...ms].reverse().find((m) => m.role === "user" && !m.voice && m.model !== GUIDE_MODEL);
     if (!lastUser) return;
     setMessages((cur) => {
       const i = cur.lastIndexOf(lastUser);
@@ -145,6 +147,25 @@ export function useAssistantChat() {
   }, [send]);
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
+
+  /**
+   * Answers from the built-in guide (src/ai/guide.ts): no network, no model. The two messages are
+   * marked so they are labelled as the guide and never sent to Gemini as conversation history.
+   */
+  const askGuide = useCallback((raw: string, pathname: string) => {
+    const text = raw.trim();
+    if (!text) return;
+    const a = guideAnswer(text, pathname);
+    const now = new Date().toISOString();
+    setMessages((ms) => [
+      ...closeVoice(ms),
+      { id: `local-${uid()}`, role: "user", text, createdAt: now, model: GUIDE_MODEL, status: "complete" },
+      { id: `local-${uid()}`, role: "assistant", text: `**${a.title}**\n\n${a.body}`, createdAt: now, model: GUIDE_MODEL, status: "complete", links: a.links },
+    ]);
+  }, []);
+
+  /** The question behind the last failed answer, so the guide can take it over. */
+  const lastQuestion = useCallback(() => [...messagesRef.current].reverse().find((m) => m.role === "user" && !m.voice && m.model !== GUIDE_MODEL)?.text ?? null, []);
 
   /** Adds or updates a spoken turn (captions). `final` closes it. */
   const voiceTurn = useCallback((role: "user" | "assistant", text: string, final: boolean) => {
@@ -194,5 +215,5 @@ export function useAssistantChat() {
     voiceSinceText.current = false;
   }, []);
 
-  return { messages, busy, notice, send, retry, stop, reset, voiceTurn, voiceTool, endVoice, history: () => historyFor(messagesRef.current) };
+  return { messages, busy, notice, send, retry, stop, askGuide, lastQuestion, reset, voiceTurn, voiceTool, endVoice, history: () => historyFor(messagesRef.current) };
 }

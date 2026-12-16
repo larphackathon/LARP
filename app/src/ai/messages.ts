@@ -38,7 +38,12 @@ export interface ChatMessage {
   usage?: { inputTokens: number | null; outputTokens: number | null };
   evidence?: EvidenceCheck;
   error?: { code: string; message: string; retryable: boolean };
+  /** Pages an answer points to (built-in guide answers only) */
+  links?: { href: string; label: string }[];
 }
+
+/** `model` value of messages written by the built-in guide (src/ai/guide.ts). They are never sent to Gemini. */
+export const GUIDE_MODEL = "built-in-guide";
 
 export interface ConversationSummary {
   id: string;

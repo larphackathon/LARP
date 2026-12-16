@@ -1,4 +1,4 @@
-import type { AssistantEvent, ChatMessage } from "./messages";
+import { GUIDE_MODEL, type AssistantEvent, type ChatMessage } from "./messages";
 
 /**
  * Browser-side helpers for the assistant's answer stream (POST /api/assistant). Kept apart from the
@@ -82,7 +82,7 @@ export const OFFLINE = "Sachet could not reach its server. Check your connection
  */
 export function historyFor(messages: ChatMessage[], max = 6): { role: "user" | "assistant"; text: string }[] {
   return messages
-    .filter((m) => m.text.trim() && (m.role === "user" || m.status === "complete" || m.status === "incomplete"))
+    .filter((m) => m.model !== GUIDE_MODEL && m.text.trim() && (m.role === "user" || m.status === "complete" || m.status === "incomplete"))
     .slice(-max)
     .map((m) => ({ role: m.role, text: m.text.slice(0, 1500) }));
 }

@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, Loader2, Mic, MicOff, MessageSquarePlus, RotateCcw, Send, Square, Volume2, VolumeX, X } from "lucide-react";
-import type { AssistantStatus } from "@/ai/messages";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AlertTriangle, BookOpen, EyeOff, Loader2, Mic, MicOff, MessageSquarePlus, RotateCcw, Send, Square, Volume2, VolumeX, X } from "lucide-react";
+import { explainFailure, GUIDE_LABEL, pageContext, pageHelp } from "@/ai/guide";
+import { GUIDE_MODEL, type AssistantStatus } from "@/ai/messages";
 import { useAssistantChat, type ChatMessageWithVoice } from "@/ai/use-chat";
 import { initialVoice, robotMood, sendingAudio, sessionActive, STATE_LABEL, voiceReducer } from "@/ai/voice/machine";
 import { VoiceSession } from "@/ai/voice/session";
@@ -27,11 +30,11 @@ const LANGUAGES: { value: Language; label: string }[] = [
   { value: "ne", label: "नेपाली (experimental)" },
 ];
 
-const SUGGESTIONS = ["What are the current conditions in Kathmandu?", "Which incidents has Sachet recorded recently?", "How fresh is Sachet's data right now?"];
-
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
-export default function AssistantPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function AssistantPanel({ open, onClose, onHide }: { open: boolean; onClose: () => void; onHide?: () => void }) {
+  const pathname = usePathname() ?? "/";
+  const help = pageHelp(pathname);
   const chat = useAssistantChat();
   const [voice, dispatch] = useReducer(voiceReducer, initialVoice);
   const [status, setStatus] = useState<AssistantStatus | null>(null);
@@ -141,11 +144,20 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
     void getSession().start({ language, history: chat.history() });
   };
 
+  /** Without Gemini there is nothing to send to: the built-in guide answers instead, labelled as such. */
+  const ask = (text: string) => {
+    if (status && !configured) chat.askGuide(text, pathname);
+    else void chat.send(text, pageContext(pathname));
+  };
   const submit = () => {
     const text = draft.trim();
     if (!text || chat.busy) return;
     setDraft("");
-    void chat.send(text);
+    ask(text);
+  };
+  const guideInstead = () => {
+    const q = chat.lastQuestion();
+    if (q) chat.askGuide(q, pathname);
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -191,7 +203,12 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
           <Button size="icon" variant="ghost" onClick={() => { stopVoice(); chat.reset(); }} aria-label="New conversation" title="New conversation" disabled={chat.busy}>
             <MessageSquarePlus className="size-4" aria-hidden="true" />
           </Button>
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label="Close Saathi" title="Close">
+          {onHide && (
+            <Button size="icon" variant="ghost" onClick={onHide} aria-label="Hide Saathi" title="Hide Saathi (bring it back from the small tab)">
+              <EyeOff className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label="Minimise Saathi" title="Minimise">
             <X className="size-4" aria-hidden="true" />
           </Button>
         </header>
@@ -285,7 +302,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
           {statusFailed && <p className="mb-2 text-small text-ink-3">Could not check whether the assistant is configured. You can still try a question.</p>}
           {status && !configured && (
             <p className="mb-2 rounded-control border border-warning/50 bg-warning-soft px-2.5 py-2 text-small text-ink-2" role="status">
-              Gemini is not connected on this server, so Saathi cannot answer. Nothing here is simulated.
+              Gemini is not connected on this server, so Saathi cannot look up data. The built-in guide below still explains how Sachet works. Nothing here is simulated.
             </p>
           )}
           {chat.messages.length === 0 ? (
@@ -293,10 +310,24 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
               <p className="text-body">
                 <span lang="ne">नमस्ते!</span> I&apos;m Saathi, Sachet&apos;s assistant. I answer from Sachet&apos;s data and say what I don&apos;t know. I can&apos;t send alerts, and I can&apos;t promise that a place or route is safe.
               </p>
-              <ul className="mt-3 space-y-1.5">
-                {SUGGESTIONS.map((q) => (
+              <section aria-labelledby="saathi-here" className="mt-3 rounded-control border border-line bg-surface-2 px-3 py-2.5">
+                <h3 id="saathi-here" className="text-small font-semibold">
+                  You are on: {help.label}
+                </h3>
+                <p className="mt-0.5 text-small text-ink-2">{help.what}</p>
+                {help.how.length > 0 && (
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-small text-ink-2">
+                    {help.how.map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <p className="mt-3 text-micro text-ink-3">{status && !configured ? "Ask the built-in guide:" : "Try asking:"}</p>
+              <ul className="mt-1 space-y-1.5">
+                {help.chips.map((q) => (
                   <li key={q}>
-                    <button type="button" disabled={chat.busy || (status !== null && !configured)} onClick={() => void chat.send(q)} className="w-full rounded-control border border-line bg-surface-2 px-3 py-2 text-left text-small hover:border-accent disabled:cursor-not-allowed disabled:opacity-60">
+                    <button type="button" disabled={chat.busy} onClick={() => ask(q)} className="w-full rounded-control border border-line bg-surface px-3 py-2 text-left text-small hover:border-accent disabled:cursor-not-allowed disabled:opacity-60">
                       {q}
                     </button>
                   </li>
@@ -306,7 +337,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
           ) : (
             <ol className="space-y-3">
               {chat.messages.map((m, i) => (
-                <li key={m.id}>{m.role === "user" ? <UserLine m={m} /> : <AnswerLine m={m} canRetry={i === chat.messages.length - 1 && !m.voice} onRetry={chat.retry} />}</li>
+                <li key={m.id}>{m.role === "user" ? <UserLine m={m} /> : <AnswerLine m={m} canRetry={i === chat.messages.length - 1 && !m.voice} onRetry={chat.retry} onGuide={guideInstead} />}</li>
               ))}
             </ol>
           )}
@@ -335,7 +366,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKey}
             maxLength={2000}
-            placeholder="Ask Saathi…"
+            placeholder={status && !configured ? "Ask the built-in guide…" : "Ask Saathi…"}
             className="max-h-32 min-h-9 flex-1 resize-none rounded-control border border-line-strong bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-3"
           />
           {chat.busy ? (
@@ -365,33 +396,74 @@ function UserLine({ m }: { m: ChatMessageWithVoice }) {
   );
 }
 
-function AnswerLine({ m, canRetry, onRetry }: { m: ChatMessageWithVoice; canRetry: boolean; onRetry: () => void }) {
+function TypingDots() {
+  return (
+    <span className="inline-flex items-center gap-1" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="size-1.5 rounded-full bg-ink-3 motion-safe:animate-bounce" style={{ animationDelay: `${i * 120}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+function AnswerLine({ m, canRetry, onRetry, onGuide }: { m: ChatMessageWithVoice; canRetry: boolean; onRetry: () => void; onGuide: () => void }) {
   const streaming = m.status === "streaming";
+  const guide = m.model === GUIDE_MODEL;
   return (
     <article className="rounded-panel border border-line bg-surface p-2.5" aria-label={m.voice ? "Saathi's spoken answer" : "Saathi's answer"}>
       <p className="mb-1 text-micro text-ink-3">
-        Saathi · AI interpretation{m.voice ? " · spoken (caption)" : m.model ? ` · ${m.model}` : ""} · <time dateTime={m.createdAt}>{timeFmt.format(new Date(m.createdAt))}</time>
+        {guide ? `Saathi · ${GUIDE_LABEL}` : `Saathi · AI interpretation${m.voice ? " · spoken (caption)" : m.model ? ` · ${m.model}` : ""}`} · <time dateTime={m.createdAt}>{timeFmt.format(new Date(m.createdAt))}</time>
       </p>
       {(m.tools?.length ?? 0) > 0 && <ul className="mb-2 space-y-1">{m.tools!.map((t) => <ToolLine key={t.id} t={t} />)}</ul>}
       {m.text ? (
         m.voice ? <p className="whitespace-pre-wrap text-small">{m.text}</p> : <Markdown text={m.text} />
       ) : streaming ? (
-        <p className="flex items-center gap-2 text-small text-ink-3">
-          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Thinking…
+        <p className="flex items-center gap-2 text-small text-ink-3" role="status">
+          <TypingDots /> Saathi is thinking…
         </p>
       ) : null}
       {m.status === "stopped" && !m.voice && <p className="mt-1 text-micro text-ink-3">Stopped.</p>}
-      {m.error && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-control border border-danger/40 bg-danger-soft px-2.5 py-1.5 text-small text-danger" role="alert">
-          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" /> <span className="min-w-0 flex-1">{m.error.message}</span>
-          {m.error.retryable && canRetry && (
+      {guide && (m.links?.length ?? 0) > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {m.links!.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="inline-flex items-center rounded-control border border-line-strong px-2 py-1 text-small font-medium text-accent hover:bg-surface-2">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {m.error && <FailureNote error={m.error} canRetry={canRetry} onRetry={onRetry} onGuide={onGuide} />}
+      <SourceList sources={m.sources ?? []} />
+    </article>
+  );
+}
+
+/** Says what went wrong in plain words, what to do, and offers the built-in guide when the AI cannot answer. */
+function FailureNote({ error, canRetry, onRetry, onGuide }: { error: { code: string; message: string; retryable: boolean }; canRetry: boolean; onRetry: () => void; onGuide: () => void }) {
+  const why = explainFailure(error.code);
+  return (
+    <div className="mt-2 rounded-control border border-danger/40 bg-danger-soft px-2.5 py-2 text-small text-danger" role="alert">
+      <p className="flex items-start gap-2">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">{error.message}</span>
+      </p>
+      <p className="mt-1 pl-6 text-ink-2">
+        {why.why} {why.next}
+      </p>
+      {canRetry && (
+        <div className="mt-2 flex flex-wrap gap-1.5 pl-6">
+          {error.retryable && (
             <Button size="sm" variant="secondary" onClick={onRetry}>
               <RotateCcw className="size-4" aria-hidden="true" /> Retry
             </Button>
           )}
+          <Button size="sm" variant="secondary" onClick={onGuide}>
+            <BookOpen className="size-4" aria-hidden="true" /> Ask the built-in guide
+          </Button>
         </div>
       )}
-      <SourceList sources={m.sources ?? []} />
-    </article>
+    </div>
   );
 }
