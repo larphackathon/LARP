@@ -54,7 +54,7 @@ export function rampExpression(legend: LegendSpec): ExpressionSpecification | st
 }
 
 const OURS = "cip-";
-const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+const isDark = () => document.documentElement.getAttribute("data-scheme") === "dark";
 
 /** First symbol layer of the basemap, so imagery and fills go under the labels. */
 function firstSymbolId(map: MlMap): string | undefined {
@@ -252,7 +252,7 @@ export function MapView(props: MapViewProps) {
         if (!usingFallback) map.setStyle(isDark() ? STYLE.dark : STYLE.light);
         else map.setStyle(fallbackStyle(isDark()));
       });
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme"] });
 
       map.on("click", (e: MapMouseEvent) => {
         const hs = map.getLayer(`${OURS}hs-ring`) ? map.queryRenderedFeatures(e.point, { layers: [`${OURS}hs-ring`] }) : [];

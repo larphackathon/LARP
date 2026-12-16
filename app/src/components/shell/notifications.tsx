@@ -95,7 +95,7 @@ export function Notifications() {
           id="notice-panel"
           role="region"
           aria-label="Notices"
-          className="fixed top-14 right-2 left-2 z-40 rounded-panel border border-line bg-surface shadow-overlay sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-1.5 sm:w-96"
+          className="fixed top-16 right-2 left-2 z-40 rounded-panel border border-line bg-surface shadow-overlay sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-1.5 sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
             <h2 className="text-h3 font-semibold">Notices</h2>

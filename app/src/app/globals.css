@@ -68,7 +68,8 @@
   --risk-critical: #a3201b;
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="midnight"] {
   color-scheme: dark;
   --bg: #0f1a20;
   --surface: #15232b;
@@ -121,6 +122,93 @@
   --risk-moderate: #d9b23f;
   --risk-high: #ee8a5f;
   --risk-critical: #f08b82;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Additional themes. Each block overrides only what differs from its base (light or dark above);
+   every other token is inherited, so a component never needs to know which theme is active.
+   test/themes.test.ts checks the contrast of every text and surface pair in every theme.
+   --------------------------------------------------------------------------------------------- */
+
+/* Midnight: deeper and bluer than Premium Dark. Same data and risk colours. */
+[data-theme="midnight"] {
+  --bg: #070b14;
+  --surface: #0d1422;
+  --surface-2: #131c2e;
+  --line: #222e47;
+  --line-strong: #34446a;
+  --ink: #e9eef9;
+  --ink-2: #b6c1d9;
+  --ink-3: #97a5c2;
+
+  --accent: #84c1ff;
+  --accent-strong: #b0d8ff;
+  --accent-soft: #14233d;
+  --on-accent: #06101f;
+
+  --warning-soft: #2e2615;
+  --danger-soft: #35191d;
+
+  --kind-observed: #84c1ff;
+  --data-grid: #1a2540;
+  --div-mid: #1c2840;
+  --shadow-overlay: 0 14px 36px -8px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Pahad (hills): soft sage surfaces and Terrace green from the brand palette. */
+[data-theme="nature"] {
+  color-scheme: light;
+  --bg: #edf2e9;
+  --surface: #fbfcf8;
+  --surface-2: #f2f6ed;
+  --line: #d3dccb;
+  --line-strong: #b0c0a5;
+  --ink: #15251b;
+  --ink-2: #3b5042;
+  --ink-3: #54695b;
+
+  --accent: #23695a;
+  --accent-strong: #1a5246;
+  --accent-soft: #dbeadf;
+  --on-accent: #ffffff;
+
+  --positive: #2b7a4a;
+  --warning: #8a5a0b;
+  --warning-soft: #f7efd9;
+
+  /* Observed stays blue so it never reads as the green of modelled values */
+  --kind-observed: #1d5c75;
+  --data-grid: #dfe7d8;
+  --div-mid: #e4ebdd;
+  --risk-insufficient: #5f6c63;
+  --shadow-overlay: 0 12px 32px -8px rgba(21, 37, 27, 0.28), 0 2px 6px rgba(21, 37, 27, 0.12);
+}
+
+/* Himal Dawn: warm Paper surfaces from the brand palette, with Fjord blue kept as the accent. */
+[data-theme="dawn"] {
+  color-scheme: light;
+  --bg: #f1ece0;
+  --surface: #fffcf5;
+  --surface-2: #f7f2e6;
+  --line: #ddd4c1;
+  --line-strong: #bfb49b;
+  --ink: #1b2229;
+  --ink-2: #474f55;
+  --ink-3: #61696d;
+
+  --accent: #1d5c75;
+  --accent-strong: #164a5f;
+  --accent-soft: #e0ebee;
+  --on-accent: #ffffff;
+
+  --warning: #865400;
+  --warning-soft: #f8ecd0;
+  --danger-soft: #fbe6e1;
+
+  --data-grid: #e6dfcf;
+  --div-mid: #ebe5d6;
+  --shadow-overlay: 0 12px 32px -8px rgba(60, 45, 20, 0.26), 0 2px 6px rgba(60, 45, 20, 0.12);
+  --risk-insufficient: #626a6d;
 }
 
 @theme inline {
@@ -216,6 +304,35 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Theme change: colours ease over a quarter second (added by the theme menu, removed after). */
+.theme-fade,
+.theme-fade * {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    fill 0.25s ease,
+    stroke 0.25s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-fade,
+  .theme-fade * {
+    transition: none !important;
+  }
+}
+
+/* Brand lockups: the colour version on light themes, the on-dark version on dark themes. The files are
+   the originals from the brand kit and are never recoloured. */
+.logo-on-dark {
+  display: none;
+}
+[data-scheme="dark"] .logo-on-light {
+  display: none;
+}
+[data-scheme="dark"] .logo-on-dark {
+  display: inline-block;
 }
 
 @keyframes shimmer {

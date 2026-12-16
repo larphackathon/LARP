@@ -47,7 +47,7 @@ export interface MapCanvasProps {
 }
 
 const STYLE = { light: "https://tiles.openfreemap.org/styles/positron", dark: "https://tiles.openfreemap.org/styles/dark" };
-const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+const isDark = () => document.documentElement.getAttribute("data-scheme") === "dark";
 const fallbackStyle = (dark: boolean): StyleSpecification => ({
   version: 8,
   sources: {},

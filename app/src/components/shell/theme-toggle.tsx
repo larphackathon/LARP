@@ -1,37 +1,124 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { Moon, Sun } from "lucide-react";
-
-type Theme = "light" | "dark";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Palette } from "lucide-react";
+import { DEFAULT_THEME, THEMES, THEME_STORAGE_KEY, isThemeId, themeById, type ThemeId } from "@/config/themes";
+import { cn } from "@/lib/cn";
 
 function subscribe(cb: () => void) {
   const obs = new MutationObserver(cb);
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   return () => obs.disconnect();
 }
-const getTheme = (): Theme => (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+const getTheme = (): ThemeId => {
+  const t = document.documentElement.getAttribute("data-theme");
+  return isThemeId(t) ? t : DEFAULT_THEME;
+};
 
-/** Light and dark themes swap the token set on <html>; the choice is saved in localStorage. */
+/** Applies a theme to <html>, fades colours for a moment, and remembers the choice. */
+function applyTheme(id: ThemeId) {
+  const root = document.documentElement;
+  root.classList.add("theme-fade");
+  root.setAttribute("data-theme", id);
+  root.setAttribute("data-scheme", themeById(id).scheme);
+  window.setTimeout(() => root.classList.remove("theme-fade"), 300);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, id);
+  } catch {
+    /* storage unavailable: the theme still applies for this visit */
+  }
+}
+
+/**
+ * Theme menu. Each option previews itself through a nested `data-theme`, so the swatch uses the
+ * theme's real tokens rather than copies of them.
+ */
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, getTheme, () => "light" as Theme);
-  const next: Theme = theme === "dark" ? "light" : "dark";
+  const current = useSyncExternalStore(subscribe, getTheme, () => DEFAULT_THEME);
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+
+  // Another tab changed the theme: follow it.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_STORAGE_KEY && isThemeId(e.newValue)) applyTheme(e.newValue);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDown = (e: PointerEvent) => {
+      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  const active = themeById(current);
+
   return (
-    <button
-      type="button"
-      onClick={() => {
-        document.documentElement.setAttribute("data-theme", next);
-        try {
-          localStorage.setItem("theme", next);
-        } catch {
-          /* storage unavailable: theme still applies for this visit */
-        }
-      }}
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
-      className="inline-flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
-    >
-      {theme === "dark" ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
-    </button>
+    <div ref={wrap} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="theme-menu"
+        aria-label={`Theme: ${active.label}. Change theme`}
+        title={`Theme: ${active.label}`}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+      >
+        <Palette className="size-4" aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          id="theme-menu"
+          role="radiogroup"
+          aria-label="Theme"
+          className="fixed top-16 right-2 left-2 z-40 rounded-panel border border-line bg-surface p-1.5 shadow-overlay sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-1.5 sm:w-72"
+        >
+          {THEMES.map((t) => {
+            const selected = t.id === current;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => {
+                  applyTheme(t.id);
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left hover:bg-surface-2",
+                  selected && "bg-accent-soft",
+                )}
+              >
+                <span
+                  data-theme={t.id}
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-control border border-line-strong bg-bg"
+                >
+                  <span className="grid size-5 place-items-center rounded-[0.3rem] border border-line bg-surface">
+                    <span className="size-2 rounded-full bg-accent" />
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block text-body font-medium", selected ? "text-accent-strong" : "text-ink")}>{t.label}</span>
+                  <span className="block text-small text-ink-2">{t.description}</span>
+                </span>
+                {selected && <Check className="size-4 shrink-0 text-accent-strong" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

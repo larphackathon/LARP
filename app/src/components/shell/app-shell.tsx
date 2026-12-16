@@ -30,8 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </a>
         <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
           <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
-            <div className="flex h-14 items-center border-b border-line px-4">
-              <Logo />
+            <div className="flex h-16 items-center border-b border-line px-4">
+              <Logo height={34} />
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-4">
               <NavList />
@@ -42,7 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </aside>
 
           <div className="flex min-w-0 flex-col">
-            <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur-sm sm:px-4 lg:px-6">
+            <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur-sm sm:px-4 lg:px-6">
               <button
                 type="button"
                 onClick={() => setDrawer(true)}
@@ -52,16 +52,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Menu className="size-5" aria-hidden="true" />
               </button>
               <div className="min-w-0 lg:hidden">
-                <Logo />
+                <Logo height={28} />
               </div>
               <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:ml-0 lg:flex-1">
                 <GlobalSearch />
                 <div className="flex items-center gap-1 lg:ml-auto">
                   <EvidenceStatus className="max-sm:hidden" />
                   <Notifications />
-                  <span className="max-sm:hidden">
-                    <ThemeToggle />
-                  </span>
+                  <ThemeToggle />
                 </div>
               </div>
             </header>
@@ -75,7 +73,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="-mx-1">
             <div className="mb-4 ml-1 flex items-center justify-between gap-2 sm:hidden">
               <EvidenceStatus />
-              <ThemeToggle />
             </div>
             <NavList onNavigate={() => setDrawer(false)} />
           </div>
