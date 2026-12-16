@@ -24,12 +24,23 @@ import { RecordSymbol, RiskSwatch } from "@/modules/sachet/map-symbols";
 import { PlaceCheck, PlaceCheckEmpty, type PlaceQuery } from "@/modules/sachet/place-check";
 import { RouteCheck } from "@/modules/sachet/route-check";
 import { cn } from "@/lib/cn";
-import { NEPAL_BOUNDS, riskKey, type AreaCollection, type MapLayersOn } from "./map-canvas";
+import { loadMapLibre } from "@/lib/maplibre";
+import { riskKey, type AreaCollection, type MapLayersOn } from "./map-canvas";
+import { AREAS_URL, evidenceUrl, incidentsUrl, NEPAL_BOUNDS, NEPAL_VIEW, RISK_URL, viewKey } from "./map-requests";
 
-const MapCanvas = dynamic(() => import("./map-canvas").then((m) => m.MapCanvas), {
+const loadCanvas = () => import("./map-canvas");
+const MapCanvas = dynamic(() => loadCanvas().then((m) => m.MapCanvas), {
   ssr: false,
   loading: () => <Skeleton className="h-full w-full" />,
 });
+
+// Start downloading the map code and MapLibre as soon as this module runs in the browser, in parallel
+// with hydration, instead of one after the other once the map mounts (measured: the library used to start
+// only after the canvas chunk had loaded and its effect had run).
+if (typeof window !== "undefined") {
+  void loadCanvas().catch(() => {});
+  void loadMapLibre().catch(() => {});
+}
 
 const PERIODS = [
   { value: "7", label: "Last 7 days" },
@@ -42,13 +53,6 @@ const HAZARD_FILTERS = ["wildlife", "flood", "rain", "landslide", "fire", "other
 /** Day N days before today (UTC), for the event-date filter. */
 function dayOffset(days: number): string {
   return new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
-}
-
-/** Snaps a view to a 0.5° grid (plus a margin) so small pans reuse the same request. */
-function snap(b: BBox): string {
-  const f = (v: number, up: boolean) => (up ? Math.ceil(v * 2) / 2 + 0.5 : Math.floor(v * 2) / 2 - 0.5);
-  const s = [Math.max(75, f(b[0], false)), Math.max(20, f(b[1], false)), Math.min(95, f(b[2], true)), Math.min(35, f(b[3], true))];
-  return s.join(",");
 }
 
 const UNAVAILABLE_LAYERS = [
@@ -74,8 +78,8 @@ const UNAVAILABLE_LAYERS = [
 /** The Sachet hazard map: layers, filters, legend, place check, route check and list alternatives. */
 export function HazardMap() {
   const params = useSearchParams();
-  const districts = useApi<AreaCollection>("/api/sachet/areas?level=district&format=geojson");
-  const riskApi = useApi<DistrictRiskLayer>("/api/sachet/map/risk");
+  const districts = useApi<AreaCollection>(AREAS_URL);
+  const riskApi = useApi<DistrictRiskLayer>(RISK_URL);
   const [layers, setLayers] = useState<MapLayersOn>({
     risk: true,
     boundaries: true,
@@ -85,7 +89,7 @@ export function HazardMap() {
   const [hazard, setHazard] = useState("");
   const [period, setPeriod] = useState<string>("all");
   const [status, setStatus] = useState("");
-  const [view, setView] = useState<string>(snap(NEPAL_BOUNDS));
+  const [view, setView] = useState<string>(NEPAL_VIEW);
   const [basemap, setBasemap] = useState<"loading" | "vector" | "fallback">("loading");
   const [mapFailed, setMapFailed] = useState<string | null>(null);
   const [tab, setTab] = useState<"place" | "route">(params.get("mode") === "route" ? "route" : "place");
@@ -112,16 +116,10 @@ export function HazardMap() {
   } | null>(null);
 
   const from = useMemo(() => (period === "all" ? undefined : dayOffset(Number(period))), [period]);
-  const filterQs = new URLSearchParams({
-    bbox: view,
-    ...(hazard && { hazard }),
-    ...(from && { from }),
-    ...(status && { status }),
-  }).toString();
-  const incidents = useApi<FeaturesResponse>(layers.incidents ? `/api/sachet/map/features?layer=incidents&${filterQs}` : null);
+  const incidents = useApi<FeaturesResponse>(layers.incidents ? incidentsUrl({ view, hazard, from, status }) : null);
   const evidenceHazard = hazard === "rain" || hazard === "flood" || hazard === "fire" ? hazard : "";
   const evidence = useApi<FeaturesResponse>(
-    layers.evidence ? `/api/sachet/map/features?layer=evidence&bbox=${view}${evidenceHazard ? `&hazard=${evidenceHazard}` : ""}` : null,
+    layers.evidence ? evidenceUrl(view, evidenceHazard) : null,
   );
 
   const riskById = useMemo(() => (riskApi.data ? Object.fromEntries(riskApi.data.districts.map((d) => [d.areaId, d])) : null), [riskApi.data]);
@@ -353,7 +351,7 @@ export function HazardMap() {
                 }}
                 onFeatureClick={(p, at) => setSelected({ p, at })}
                 onRouteClick={(at) => setRoute((r) => (r.length >= 200 ? r : [...r, [Math.round(at.lon * 1e5) / 1e5, Math.round(at.lat * 1e5) / 1e5]]))}
-                onView={(b) => setView(snap(b))}
+                onView={(b) => setView(viewKey(b))}
                 onBasemap={setBasemap}
                 onFail={setMapFailed}
               />

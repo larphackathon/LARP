@@ -15,7 +15,13 @@ const Query = z
 
 /** GET /api/sachet/areas: Nepal's areas. format=geojson adds boundaries (for the map). */
 export const GET = sachetGet(Query, async ({ format, ...q }) => {
-  if (format === "geojson") return json(await areasGeoJson(q), { maxAge: 3600 });
+  if (format === "geojson") {
+    // Boundaries are reference data that change only with a new seed or migration: let the CDN answer
+    // repeat requests, so most map loads never wait for a cold database (s-maxage; browsers keep max-age).
+    const res = json(await areasGeoJson(q), { maxAge: 3600 });
+    res.headers.set("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+    return res;
+  }
   const areas = await listAreas(q);
   return json({ count: areas.length, areas }, { maxAge: 3600 });
 });
