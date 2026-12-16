@@ -1,8 +1,4 @@
-TEAM 29
-LEADER KARSANG TAMANG
-       RITESH SHRESTHA
-       TRISHANT PANERU
-       HENSILA KC
+
 
 # Climate and Hazard Intelligence Platform
 
