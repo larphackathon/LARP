@@ -15,6 +15,14 @@ import { serverEnv } from "@/server/env";
  *   free requests a month shared across Gemini 3 models, then $14 per 1,000.
  */
 export const DEFAULT_MODEL = "gemini-3.8-flash";
+/**
+ * Used when the main model stalls, is overloaded (503 "high demand") or is out of quota. Checked 16 Dec
+ * 2026 with this project's own key: gemini-3.8-flash stalled and returned 503 for minutes while
+ * gemini-3.6-flash, 3.5-flash and 3.5-flash-lite each answered in about 1.5 s. A fallback that is
+ * only configured by hand meant the assistant simply waited on the stalled model (decision 055).
+ * Set GEMINI_FALLBACK_MODEL=off to switch the fallback off.
+ */
+export const DEFAULT_FALLBACK_MODEL = "gemini-3.6-flash";
 const MODEL_ID = /^[a-z0-9][a-z0-9.\-]{2,63}$/;
 
 /**
@@ -99,6 +107,11 @@ function modelOrNull(v: string | undefined): string | null {
   return v && MODEL_ID.test(v) ? v : null;
 }
 
+function fallbackOrNull(v: string | undefined): string | null {
+  if (v && /^(off|none|false)$/i.test(v)) return null;
+  return modelOrNull(v) ?? DEFAULT_FALLBACK_MODEL;
+}
+
 export function aiConfig(): AiConfig {
   const env = serverEnv();
   const tier = env.GEMINI_TIER;
@@ -106,7 +119,7 @@ export function aiConfig(): AiConfig {
     provider: "gemini",
     configured: Boolean(env.GEMINI_API_KEY),
     model: modelOrNull(env.GEMINI_MODEL) ?? DEFAULT_MODEL,
-    fallbackModel: modelOrNull(env.GEMINI_FALLBACK_MODEL),
+    fallbackModel: fallbackOrNull(env.GEMINI_FALLBACK_MODEL),
     tier,
     webResearch: tier === "paid" && env.AI_WEB_RESEARCH === "on",
     maxOutputTokens: 2048,
@@ -117,7 +130,7 @@ export function aiConfig(): AiConfig {
     // configuring-functions/duration, checked 14 Dec 2026); a turn ends well inside that.
     turnTimeoutMs: 170_000,
     callTimeoutMs: 90_000,
-    idleTimeoutMs: 45_000,
+    idleTimeoutMs: 35_000,
     maxAttempts: 3,
     maxRetryWaitS: 20,
     maxConcurrentTurns: 8,

@@ -59,6 +59,29 @@ export interface TurnInput {
 
 type Emit = (e: AssistantEvent) => void;
 
+/**
+ * Models that failed or stalled recently, by id, with the time (ms) until which new conversations skip
+ * them. Without this every new question would first wait out the stalled model's timeouts again.
+ */
+const strained = new Map<string, number>();
+const STRAIN_MS = 2 * 60_000;
+export function markStrained(model: string, now = Date.now()) {
+  strained.set(model, now + STRAIN_MS);
+}
+export function isStrained(model: string, now = Date.now()) {
+  const until = strained.get(model);
+  if (until === undefined) return false;
+  if (until <= now) {
+    strained.delete(model);
+    return false;
+  }
+  return true;
+}
+/** Tests only */
+export function resetStrain() {
+  strained.clear();
+}
+
 /** Abort reason the route uses when the whole turn runs out of time (so it is not shown as "Stopped"). */
 export const TURN_TIMEOUT = "turn_timeout";
 
@@ -124,6 +147,12 @@ export async function runTurn(opts: {
   let toolCalls = 0;
   let model = conv.model ?? config.model;
   let usedFallback = false;
+  // A model that stalled or was overloaded in the last two minutes is skipped for new conversations.
+  if (!conv.model && config.fallbackModel && model !== config.fallbackModel && isStrained(model)) {
+    emit({ type: "status", text: `${model} is busy right now, so this answer comes from ${config.fallbackModel}.` });
+    model = config.fallbackModel;
+    usedFallback = true;
+  }
 
   const browserRecap = input.recap?.length && !conv.interactionId ? recapBlock(input.recap, "This server does not have the earlier part of this conversation (it restarted, or it was a voice conversation), so here is a short recap of the last messages as the person's browser kept them.") : "";
   const userText = browserRecap + (input.context ? contextBlock(JSON.stringify({ type: input.context.type, title: input.context.title, page: input.context.page ?? null, data: input.context.data })) + "\n\n" : "") + input.text;
@@ -189,12 +218,16 @@ export async function runTurn(opts: {
             emit({ type: "status", text: "The earlier part of this conversation expired at Gemini. Continuing with a short recap." });
             continue;
           }
-          if ((e.code === "invalid_request" || e.code === "quota_exhausted" || ((e.code === "rate_limited" || e.code === "unavailable") && attempt + 1 >= maxAttempts)) && config.fallbackModel && !usedFallback && model !== config.fallbackModel && round === 0) {
+          // One more try on the main model, then the fallback: a stalled model rarely recovers within seconds.
+          const switchAfter = Math.min(2, maxAttempts);
+          const strain = e.code === "rate_limited" || e.code === "unavailable" || e.code === "timeout";
+          if ((e.code === "invalid_request" || e.code === "quota_exhausted" || (strain && attempt + 1 >= switchAfter)) && config.fallbackModel && !usedFallback && model !== config.fallbackModel && round === 0) {
             usedFallback = true;
+            if (strain) markStrained(model);
             model = config.fallbackModel;
             previous = null;
             if (conv.interactionId) next = { kind: "text", text: recap(conv) + userText };
-            emit({ type: "status", text: `The main model is busy or unavailable; using the fallback you configured: ${model}.` });
+            emit({ type: "status", text: `The main model is busy or not answering; continuing with ${model}.` });
             continue;
           }
           if (e.retryable && RETRYABLE.has(e.code) && attempt + 1 < maxAttempts) {
