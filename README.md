@@ -143,16 +143,30 @@ overload is outside Sachet's control. Quota and availability depend on your Goog
 
 ## Themes
 
-Five themes, switched from the palette button in the header. The choice is saved in your browser, applies before
+Four themes, switched from the palette button in the header. The choice is saved in your browser, applies before
 the first paint (no flash), follows your operating system's light or dark setting the first time, and applies to
 every page, chart and map basemap.
 
+The interface was redesigned in December 2026 (presentation only, no change to data or logic):
+
+- **Navigation rail.** A dark rail in every theme with the official on-dark logo and a faint contour motif. The
+  button at its foot collapses it to icons, and the browser remembers the choice.
+- **Glass where things float.** The header, menus, notices, map overlays and Saathi's panel are frosted glass.
+  Cards stay solid so text stays sharp. Glass turns solid when the browser cannot blur or the person asks for less
+  transparency.
+- **Type, space and depth.** 16 px body text, an 8-point spacing grid, three corner radii and three shadow levels.
+- **Motion with a purpose.** Pages fade in, new chat messages slide in, buttons press and menus open. All of it is
+  off when the device asks for reduced motion.
+
+The tokens and rules are in [app/docs/design-system.md](app/docs/design-system.md), and the live style guide is the
+Design system page (`/design-system`).
+
 | Theme | Scheme | Character |
 | --- | --- | --- |
-| Premium Light | light | Neutral white and cool grey, Fjord-blue accent. The default |
-| Premium Dark | dark | Charcoal (about #0f1113, never pure black) with a bright glacier accent |
-| Midnight | dark | Deep navy with a cyan accent, lower glare |
-| Nature | light | Sage and cream with hill-country greens |
+| Premium Light | light | White cards on a soft neutral canvas, a deep Fjord rail and Fjord-blue accent. The default |
+| Premium Dark | dark | Charcoal and graphite layers (never pure black) with a soft glacier accent |
+| Midnight | dark | Deep navy with a restrained cyan accent, lower glare |
+| Nature | light | Sage canvas, cream cards and a forest rail |
 
 Every theme is checked by an automated WCAG contrast test (`app/test/themes.test.ts`). Colour is never the only
 carrier of meaning: levels also carry text and icons.
@@ -223,9 +237,17 @@ Taken from a local build of this repository. They show the app as it is, includi
 | --- | --- |
 | ![Dashboard, Premium Light](docs/screenshots/dashboard-light.jpg) | ![Hazard map of Nepal](docs/screenshots/map-light.jpg) |
 
-| Phone, 390 px wide | Theme menu |
+| AI assistant, Premium Dark | Hazard map, Midnight |
 | --- | --- |
-| ![Dashboard on a phone](docs/screenshots/dashboard-mobile.jpg) | ![Theme menu](docs/screenshots/theme-menu-dark.jpg) |
+| ![AI assistant page](docs/screenshots/assistant-dark.jpg) | ![Hazard map in the Midnight theme](docs/screenshots/map-midnight.jpg) |
+
+| Design system, Nature | Theme menu |
+| --- | --- |
+| ![Design system page](docs/screenshots/design-system-nature.jpg) | ![Theme menu](docs/screenshots/theme-menu-dark.jpg) |
+
+| Phone, 390 px wide | Saathi on the map |
+| --- | --- |
+| ![Dashboard on a phone](docs/screenshots/dashboard-mobile.jpg) | ![Saathi's panel open on the hazard map](docs/screenshots/saathi-panel-map.jpg) |
 
 Some captures come from the development server, so a small Next.js development badge can show in a corner.
 
@@ -330,7 +352,8 @@ About five minutes:
 4. **Alert centre (`/alerts`).** Follow a draft alert through its states. Every alert carries the DEMO marking and
    the words "simulated delivery".
 5. **Saathi.** Open the helper on any page and ask "How do I check a place?".
-6. **Themes.** Switch themes from the header. The map and logo follow the light or dark scheme.
+6. **Themes.** Switch themes from the header. The map and logo follow the light or dark scheme. Collapse the
+   menu to icons with the button at the foot of the rail.
 7. **Honest gaps.** Open `/api/health?probe=1` or the source list. Sources without a key or a response show as not
    connected or unavailable. That is the intended behaviour.
 
