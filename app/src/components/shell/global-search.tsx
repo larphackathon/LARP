@@ -107,11 +107,11 @@ export function GlobalSearch() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label="Search pages, indicators and sources"
-        className="flex h-9 min-w-0 items-center gap-2 rounded-control border border-line-strong bg-surface-2 px-2.5 text-small text-ink-3 hover:border-ink-3 hover:text-ink-2 max-md:size-9 max-md:justify-center max-md:border-transparent max-md:bg-transparent max-md:px-0 md:w-64 lg:w-80"
+        className="flex h-10 min-w-0 items-center gap-2.5 rounded-control border border-line bg-surface px-3 text-small text-ink-3 shadow-card transition-colors hover:border-line-strong hover:text-ink-2 max-md:size-10 max-md:shadow-none max-md:justify-center max-md:border-transparent max-md:bg-transparent max-md:px-0 md:w-64 lg:w-96"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="truncate max-md:hidden">Search pages, indicators, sources</span>
-        <kbd className="ml-auto hidden rounded-badge border border-line px-1 font-mono text-micro text-ink-3 lg:inline">Ctrl K</kbd>
+        <kbd className="ml-auto hidden rounded-badge border border-line bg-surface-2 px-1.5 font-mono text-micro text-ink-3 lg:inline">Ctrl K</kbd>
       </button>
       <Dialog open={open} onClose={close} title="Search" placement="top" hideTitle className="overflow-hidden">
         <div className="-m-4">

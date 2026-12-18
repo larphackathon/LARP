@@ -164,8 +164,8 @@ export function GeoWorkspace() {
   if (layersApi.status === "error") return <ErrorState title="The map layers could not load" onRetry={layersApi.retry}>{layersApi.error}</ErrorState>;
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-      <div className="space-y-5 xl:col-span-8">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="space-y-6 xl:col-span-8">
         <Panel
           id="map"
           title="Explore the planet"
@@ -178,7 +178,7 @@ export function GeoWorkspace() {
             </p>
           }
         >
-          <div className="space-y-2 px-4 pb-3">
+          <div className="space-y-2 px-4 pb-4 sm:px-6">
             <GeoSearch boundaries={boundariesApi.data} onHit={onHit} />
           </div>
           <div className="relative h-[58vh] min-h-[380px] border-t border-line">
@@ -210,7 +210,7 @@ export function GeoWorkspace() {
             </div>
           </div>
           {(dailyLayers.length > 0 || annual.length > 0) && (
-            <div className="border-t border-line px-4 py-3">
+            <div className="border-t border-line px-4 py-3 sm:px-6">
               <TimeBar
                 daily={dailyLayers.length && shownDate && latestShared ? { date: shownDate, earliest: earliestShared, latest: latestShared, onChange: (d) => { setDate(d); setTileErrors({}); }, compare, onCompare: setCompare } : null}
                 annual={annual}
@@ -224,7 +224,7 @@ export function GeoWorkspace() {
         </Panel>
       </div>
 
-      <div className="space-y-5 xl:col-span-4">
+      <div className="space-y-6 xl:col-span-4">
         <Panel id="investigate" title={selectedHotspot ? "Hotspot evidence" : "Regional investigation"} description={selectedHotspot ? "Every fact behind this screening flag." : undefined}>
           {selectedHotspot ? (
             <HotspotDetail h={selectedHotspot} />

@@ -42,7 +42,7 @@ export function SignIn() {
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Panel id="sign-in" title="Choose a demo account" description={DEMO_AUTH_NOTICE}>
         <SessionBar session={session} className="mb-4" />
         {session.status === "error" ? (

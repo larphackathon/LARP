@@ -48,6 +48,11 @@ function ratio(a: string, b: string): number {
 // [foreground, background, minimum ratio, what it is]
 const PAIRS: [string, string, number, string][] = [
   ["ink", "bg", 7, "body text on the page"],
+  ["rail-ink", "rail", 7, "navigation rail labels"],
+  ["rail-ink-2", "rail", 4.5, "inactive navigation items"],
+  ["rail-ink-3", "rail", 4.5, "rail section labels and build note"],
+  ["rail-accent", "rail", 3, "active navigation icon and marker"],
+  ["ink-2", "bg", 4.5, "secondary text on the page"],
   ["ink", "surface", 7, "body text on panels"],
   ["ink-2", "surface", 4.5, "secondary text on panels"],
   ["ink-3", "surface", 4.5, "muted text on panels"],

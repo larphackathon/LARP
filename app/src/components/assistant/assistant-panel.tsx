@@ -182,15 +182,15 @@ export default function AssistantPanel({ open, onClose, onHide }: { open: boolea
         aria-describedby="saathi-privacy"
         hidden={!open}
         className={cn(
-          "fixed z-50 flex flex-col border border-line bg-surface text-ink shadow-2xl",
-          "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-2xl",
+          "glass-strong fixed z-50 flex flex-col border text-ink shadow-overlay",
+          "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-panel",
           "sm:inset-x-auto sm:right-4 sm:bottom-24 sm:h-[min(44rem,calc(100dvh-10rem))] sm:w-[25rem] sm:rounded-panel",
         )}
       >
         <div className="flex justify-center pt-2 sm:hidden" aria-hidden="true">
           <span className="h-1 w-10 rounded-full bg-line-strong" />
         </div>
-        <header className="flex items-center gap-2 border-b border-line px-3 py-2">
+        <header className="flex items-center gap-3 border-b border-line px-4 py-3">
           <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-kind-ai/15" aria-hidden="true">
             <SaathiRobot variant="head" mood={mood} className="size-8" />
           </span>
@@ -298,7 +298,7 @@ export default function AssistantPanel({ open, onClose, onHide }: { open: boolea
         </section>
 
         {/* Conversation */}
-        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3" role="log" aria-live="off" aria-label="Conversation with Saathi">
+        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4" role="log" aria-live="off" aria-label="Conversation with Saathi">
           {statusFailed && <p className="mb-2 text-small text-ink-3">Could not check whether the assistant is configured. You can still try a question.</p>}
           {status && !configured && (
             <p className="mb-2 rounded-control border border-warning/50 bg-warning-soft px-2.5 py-2 text-small text-ink-2" role="status">
@@ -335,7 +335,7 @@ export default function AssistantPanel({ open, onClose, onHide }: { open: boolea
               </ul>
             </div>
           ) : (
-            <ol className="space-y-3">
+            <ol className="space-y-4">
               {chat.messages.map((m, i) => (
                 <li key={m.id}>{m.role === "user" ? <UserLine m={m} /> : <AnswerLine m={m} canRetry={i === chat.messages.length - 1 && !m.voice} onRetry={chat.retry} onGuide={guideInstead} />}</li>
               ))}
@@ -349,7 +349,7 @@ export default function AssistantPanel({ open, onClose, onHide }: { open: boolea
 
         {/* Composer */}
         <form
-          className="flex items-end gap-2 border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+          className="flex items-end gap-2 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           onSubmit={(e) => {
             e.preventDefault();
             submit();
@@ -367,7 +367,7 @@ export default function AssistantPanel({ open, onClose, onHide }: { open: boolea
             onKeyDown={onKey}
             maxLength={2000}
             placeholder={status && !configured ? "Ask the built-in guide…" : "Ask Saathi…"}
-            className="max-h-32 min-h-9 flex-1 resize-none rounded-control border border-line-strong bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-3"
+            className="max-h-32 min-h-10 flex-1 resize-none rounded-control border border-line-strong bg-surface px-3 py-2 text-body text-ink placeholder:text-ink-3 focus-visible:border-accent"
           />
           {chat.busy ? (
             <Button type="button" variant="secondary" size="icon" onClick={chat.stop} aria-label="Stop the answer">
@@ -386,9 +386,9 @@ export default function AssistantPanel({ open, onClose, onHide }: { open: boolea
 
 function UserLine({ m }: { m: ChatMessageWithVoice }) {
   return (
-    <div className="ml-auto max-w-[88%] rounded-panel bg-accent-soft px-3 py-2">
-      <p className="whitespace-pre-wrap text-small text-ink">{m.text}</p>
-      <p className="mt-0.5 text-right text-micro text-ink-3">
+    <div className="message-enter ml-auto max-w-[85%] rounded-panel rounded-br-[4px] bg-accent px-4 py-2.5 text-on-accent shadow-card">
+      <p className="whitespace-pre-wrap text-small">{m.text}</p>
+      <p className="mt-1 text-right text-micro">
         {m.voice ? "Spoken (caption) · " : ""}
         <time dateTime={m.createdAt}>{timeFmt.format(new Date(m.createdAt))}</time>
       </p>
@@ -410,7 +410,7 @@ function AnswerLine({ m, canRetry, onRetry, onGuide }: { m: ChatMessageWithVoice
   const streaming = m.status === "streaming";
   const guide = m.model === GUIDE_MODEL;
   return (
-    <article className="rounded-panel border border-line bg-surface p-2.5" aria-label={m.voice ? "Saathi's spoken answer" : "Saathi's answer"}>
+    <article className="message-enter mr-6 rounded-panel rounded-bl-[4px] border border-line bg-surface-2 px-4 py-3" aria-label={m.voice ? "Saathi's spoken answer" : "Saathi's answer"}>
       <p className="mb-1 text-micro text-ink-3">
         {guide ? `Saathi · ${GUIDE_LABEL}` : `Saathi · AI interpretation${m.voice ? " · spoken (caption)" : m.model ? ` · ${m.model}` : ""}`} · <time dateTime={m.createdAt}>{timeFmt.format(new Date(m.createdAt))}</time>
       </p>

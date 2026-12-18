@@ -21,7 +21,7 @@ export default function InsightsPage() {
         id="how"
         title="How insights are produced"
         description="Insights are statistical detections from fixed, versioned rules. They state what the numbers show and do not explain causes. No AI is involved."
-        className="mt-5"
+        className="mt-6"
       >
         <ul className="-mx-4 divide-y divide-line border-y border-line">
           {Object.values(RULES).map((r) => (

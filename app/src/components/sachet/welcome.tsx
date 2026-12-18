@@ -39,24 +39,25 @@ export function Welcome() {
   };
 
   return (
-    <section aria-labelledby="welcome-title" className="relative mb-5 rounded-panel border border-line border-l-4 border-l-accent bg-accent-soft p-4 sm:p-5">
+    <section aria-labelledby="welcome-title" className="relative mb-8 overflow-hidden rounded-panel border border-line bg-accent-soft/60 p-5 shadow-card sm:p-8">
+      <div className="hero-contours pointer-events-none absolute inset-0" aria-hidden="true" />
       <button
         type="button"
         onClick={dismiss}
         aria-label="Dismiss the introduction"
-        className="absolute top-2 right-2 grid size-8 place-items-center rounded-control text-ink-2 hover:bg-surface hover:text-ink"
+        className="press absolute top-3 right-3 z-10 grid size-10 place-items-center rounded-control text-ink-2 hover:bg-surface hover:text-ink"
       >
         <X className="size-4" aria-hidden="true" />
       </button>
-      <h2 id="welcome-title" className="pr-8 text-h2 font-semibold text-ink">
+      <h2 id="welcome-title" className="relative max-w-2xl pr-10 text-h1 font-semibold tracking-[-0.025em] text-ink">
         New to Sachet? Here is what it does.
       </h2>
-      <p className="mt-1.5 max-w-3xl text-body text-ink-2">
+      <p className="relative mt-3 max-w-[68ch] text-body text-ink-2">
         Sachet helps you see what is recorded, forecast or reported about natural hazards near a place in Nepal, with every source, time and gap shown. It is a prototype: its levels are estimates and never official warnings, alerts are demonstrations that are never sent, and the incident records are fictional and marked DEMO.
       </p>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+      <ul className="relative mt-6 grid gap-3 sm:grid-cols-3">
         <li>
-          <Link href="/map" className="flex h-full items-start gap-2.5 rounded-control border border-line-strong bg-surface p-3 hover:border-accent">
+          <Link href="/map" className="flex h-full items-start gap-2.5 glass rounded-control border p-4 shadow-card transition-[border-color,box-shadow] hover:border-accent hover:shadow-raised">
             <MapPinned className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
             <span>
               <span className="block text-body font-medium text-ink">Check a place</span>
@@ -65,7 +66,7 @@ export function Welcome() {
           </Link>
         </li>
         <li>
-          <Link href="/field" className="flex h-full items-start gap-2.5 rounded-control border border-line-strong bg-surface p-3 hover:border-accent">
+          <Link href="/field" className="flex h-full items-start gap-2.5 glass rounded-control border p-4 shadow-card transition-[border-color,box-shadow] hover:border-accent hover:shadow-raised">
             <Sprout className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
             <span>
               <span className="block text-body font-medium text-ink">Field safety</span>
@@ -74,7 +75,7 @@ export function Welcome() {
           </Link>
         </li>
         <li>
-          <button type="button" onClick={openSaathi} className="flex h-full w-full items-start gap-2.5 rounded-control border border-line-strong bg-surface p-3 text-left hover:border-accent">
+          <button type="button" onClick={openSaathi} className="flex h-full w-full items-start gap-2.5 glass rounded-control border p-4 text-left shadow-card transition-[border-color,box-shadow] hover:border-accent hover:shadow-raised">
             <MessageCircleQuestion className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
             <span>
               <span className="block text-body font-medium text-ink">Ask Saathi</span>

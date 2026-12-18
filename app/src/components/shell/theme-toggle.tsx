@@ -72,7 +72,7 @@ export function ThemeToggle() {
         aria-label={`Theme: ${active.label}. Change theme`}
         title={`Theme: ${active.label}`}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
+        className="press inline-flex size-10 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
       >
         <Palette className="size-4" aria-hidden="true" />
       </button>
@@ -81,7 +81,7 @@ export function ThemeToggle() {
           id="theme-menu"
           role="radiogroup"
           aria-label="Theme"
-          className="fixed top-16 right-2 left-2 z-40 rounded-panel border border-line bg-surface p-1.5 shadow-overlay sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-1.5 sm:w-72"
+          className="fixed top-16 right-2 left-2 z-40 rounded-panel border glass-strong menu-enter p-1.5 shadow-overlay sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-2 sm:w-[25rem]"
         >
           {THEMES.map((t) => {
             const selected = t.id === current;
@@ -96,17 +96,18 @@ export function ThemeToggle() {
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left hover:bg-surface-2",
+                  "flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left hover:bg-surface-2",
                   selected && "bg-accent-soft",
                 )}
               >
                 <span
                   data-theme={t.id}
                   aria-hidden="true"
-                  className="grid size-9 shrink-0 place-items-center rounded-control border border-line-strong bg-bg"
+                  className="flex h-10 w-12 shrink-0 items-end rounded-control border border-line-strong bg-bg p-1.5"
                 >
-                  <span className="grid size-5 place-items-center rounded-[0.3rem] border border-line bg-surface">
-                    <span className="size-2 rounded-full bg-accent" />
+                  <span className="flex h-full w-full flex-col justify-between rounded-[5px] bg-surface p-1 shadow-card">
+                    <span className="h-1 w-5 rounded-full bg-ink" />
+                    <span className="h-1.5 w-3 rounded-full bg-accent" />
                   </span>
                 </span>
                 <span className="min-w-0 flex-1">

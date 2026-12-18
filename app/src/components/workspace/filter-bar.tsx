@@ -127,7 +127,7 @@ export function FilterBar({ show, className, note }: { show: FilterKey[]; classN
   if (has("period")) active.push(describeRange(range));
 
   return (
-    <section aria-label="Filters" className={cn("mb-5 rounded-panel border border-line bg-surface p-3", className)}>
+    <section aria-label="Filters" className={cn("mb-6 rounded-panel border border-line bg-surface p-3", className)}>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {has("countries") && <CountryPicker />}
         {has("period") && (

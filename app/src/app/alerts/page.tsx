@@ -11,7 +11,7 @@ export default function AlertsPage() {
   return (
     <PageContainer>
       <PageHeader item={page} />
-      <DemoModeBanner className="mb-5" />
+      <DemoModeBanner className="mb-6" />
       <AlertCentre />
     </PageContainer>
   );

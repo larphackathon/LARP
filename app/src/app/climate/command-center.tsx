@@ -30,7 +30,7 @@ export function CommandCenter() {
           <h2 id={`sec-${family}`} className="mb-3 text-h2 font-semibold">
             {INDICATOR_FAMILIES[family]} intelligence
           </h2>
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
             <FamilyTable family={family} overview={overview} />
             {!operationalOnlyHidden && family === "atmospheric" && providerOk(["open-meteo-archive", "nasa-power"]) && (
               <>

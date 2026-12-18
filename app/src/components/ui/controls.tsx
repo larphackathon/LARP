@@ -5,12 +5,12 @@ import { ChevronDown, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const FIELD =
-  "h-9 w-full rounded-control border border-line-strong bg-surface px-2.5 text-body text-ink placeholder:text-ink-3 " +
+  "h-10 w-full rounded-control border border-line-strong bg-surface px-3 text-body text-ink placeholder:text-ink-3 transition-colors " +
   "hover:border-ink-3 focus-visible:border-accent aria-[invalid=true]:border-danger";
 
 export function Label({ htmlFor, children, className }: { htmlFor: string; children: React.ReactNode; className?: string }) {
   return (
-    <label htmlFor={htmlFor} className={cn("mb-1 block text-small font-medium text-ink-2", className)}>
+    <label htmlFor={htmlFor} className={cn("mb-2 block text-small font-medium text-ink-2", className)}>
       {children}
     </label>
   );
@@ -33,7 +33,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
       <select ref={ref} className={cn(FIELD, "appearance-none pr-8")} {...props}>
         {children}
       </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
     </span>
   );
 });
@@ -54,14 +54,14 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
       <input
         ref={ref}
         id={id}
         type="search"
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
-        className={cn(FIELD, "pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden")}
+        className={cn(FIELD, "pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden")}
         {...props}
       />
       {value && (
@@ -69,7 +69,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           type="button"
           onClick={() => onValueChange("")}
           aria-label="Clear search"
-          className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-control text-ink-3 hover:bg-surface-2 hover:text-ink"
+          className="absolute top-1/2 right-2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-control text-ink-3 hover:bg-surface-2 hover:text-ink"
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>

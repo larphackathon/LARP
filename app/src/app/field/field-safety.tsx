@@ -64,7 +64,7 @@ export function FieldSafety() {
   const field = useApi<FieldView>(qs ? `/api/sachet/field?${qs}` : null);
 
   return (
-    <div className="flex flex-col gap-5 text-body">
+    <div className="flex flex-col gap-6 text-body">
       <section aria-labelledby="choose-title" className="rounded-panel border border-line bg-surface p-4">
         <h2 id="choose-title" className="text-h3 font-semibold text-ink">
           1. Choose your area

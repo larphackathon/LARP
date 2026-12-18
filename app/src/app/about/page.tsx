@@ -22,7 +22,7 @@ export default function AboutPage() {
   return (
     <PageContainer>
       <PageHeader item={page} />
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <Panel id="what" title="What Sachet is" className="xl:col-span-7">
           <div className="flex max-w-[70ch] flex-col gap-2 text-body text-ink-2">
             <p>

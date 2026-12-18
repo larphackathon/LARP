@@ -20,7 +20,7 @@ export default function OverviewPage() {
       <ContextBar />
       <FilterBar show={["countries"]} note="Countries drive the ranking, the side-by-side table, the trend lines and the highlighted dots. The place drives the two-place table." />
       <ComparisonWorkspace />
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <Panel
           id="coverage"
           title="What each indicator can tell you, and where it comes from"

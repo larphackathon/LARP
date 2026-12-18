@@ -40,7 +40,7 @@ export function AlertCentre() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <SessionBar session={session} />
       {role === "author" && !creating && (
         <div>
@@ -60,7 +60,7 @@ export function AlertCentre() {
           }}
         />
       )}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Panel
           id="alert-list"
           title="Alert lifecycle"

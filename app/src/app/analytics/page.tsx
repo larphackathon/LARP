@@ -14,7 +14,7 @@ export default function AnalyticsPage() {
       <PageHeader item={page} />
       <ContextBar />
       <FilterBar show={["countries", "period", "resolution"]} note="the place applies to place datasets" />
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <AnalyticsWorkspace />
         <section aria-labelledby="rules-title" className="rounded-panel border border-line bg-surface p-4 xl:col-span-12">
           <h2 id="rules-title" className="text-h3 font-semibold">

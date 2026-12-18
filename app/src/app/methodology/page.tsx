@@ -25,7 +25,7 @@ export default function MethodologyPage() {
   return (
     <PageContainer>
       <PageHeader item={page} />
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <Panel id="principles" title="How values are handled" className="xl:col-span-5">
           <dl className="space-y-3">
             {PRINCIPLES.map(([t, d]) => (

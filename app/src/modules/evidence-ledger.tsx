@@ -51,7 +51,7 @@ export function EvidenceLedger({ counts, note }: { counts?: Counts; note?: strin
   const ctx = useContext(LedgerCtx);
   const shown = counts ?? ctx?.totals ?? {};
   return (
-    <section aria-labelledby="ledger-title" className="mb-5 rounded-panel border border-line bg-surface">
+    <section aria-labelledby="ledger-title" className="mb-6 rounded-panel border border-line bg-surface">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-2.5">
         <h2 id="ledger-title" className="text-h3 font-semibold">
           What you are looking at

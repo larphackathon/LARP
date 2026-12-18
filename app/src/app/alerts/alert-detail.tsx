@@ -86,7 +86,7 @@ export function AlertDetailView({ id, onChanged, onReplace }: { id: string; onCh
         </span>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <DemoModeBanner />
 
         <Section title="Demonstration preview">

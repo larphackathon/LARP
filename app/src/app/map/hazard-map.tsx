@@ -221,8 +221,8 @@ export function HazardMap() {
 
   return (
     // Mobile: one column in reading order (map, details, check, layers, legend, lists). Desktop: two columns.
-    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-      <div className="contents xl:flex xl:w-2/3 xl:min-w-0 xl:flex-col xl:gap-5">
+    <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+      <div className="contents xl:flex xl:w-2/3 xl:min-w-0 xl:flex-col xl:gap-6">
         <Panel
           id="map"
           title="Hazard map of Nepal"
@@ -238,7 +238,7 @@ export function HazardMap() {
             </p>
           }
         >
-          <div className="flex flex-col gap-3 border-b border-line px-4 pb-3">
+          <div className="flex flex-col gap-4 border-b border-line px-4 pb-5 sm:px-6">
             <div className="flex flex-wrap items-start gap-2">
               <div className="relative min-w-0 flex-1 basis-56">
                 <SearchInput
@@ -267,7 +267,7 @@ export function HazardMap() {
                 </p>
                 {(matches.length > 0 || coord || places.length > 0 || searching || (wantPlaces && found.status !== "loading" && matches.length === 0)) && (
                   <ul
-                    className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-control border border-line bg-surface shadow-lg"
+                    className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-control border glass-strong menu-enter shadow-overlay"
                     aria-label="Search results"
                   >
                     {coord && (
@@ -372,7 +372,7 @@ export function HazardMap() {
               </div>
             </div>
           </div>
-          <div className="relative h-[22rem] sm:h-[32rem]">
+          <div className="relative h-[24rem] bg-surface-2 sm:h-[34rem]">
             {districts.status === "error" ? (
               <ErrorState title="Boundaries could not load" onRetry={districts.retry} className="m-4">
                 {districts.error} The place and route checks beside the map still work once the database answers.
@@ -403,13 +403,13 @@ export function HazardMap() {
               />
             )}
             {drawing && tab === "route" && (
-              <p className="pointer-events-none absolute top-2 left-2 rounded-control border border-line bg-surface/95 px-2 py-1 text-micro text-ink" role="status">
+              <p className="pointer-events-none absolute top-3 left-3 rounded-control border glass-strong px-2.5 py-1.5 text-micro text-ink shadow-card" role="status">
                 <Crosshair className="mr-1 inline size-3.5" aria-hidden="true" />
                 Drawing a manual route: click to add points
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-micro text-ink-3" aria-live="polite">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2 sm:px-6 text-micro text-ink-3" aria-live="polite">
             {layers.incidents &&
               (incidents.status === "error" ? (
                 <span className="text-danger">Incidents could not load: {incidents.error}</span>
@@ -470,7 +470,7 @@ export function HazardMap() {
         </Panel>
       </div>
 
-      <div className="contents xl:flex xl:w-1/3 xl:min-w-0 xl:flex-col xl:gap-5">
+      <div className="contents xl:flex xl:w-1/3 xl:min-w-0 xl:flex-col xl:gap-6">
         {selected && (
           <div className="order-2 xl:order-none">
             <RecordDetail s={selected} onClose={() => setSelected(null)} onCheck={() => choosePoint(selected.at.lat, selected.at.lon)} />
@@ -495,7 +495,7 @@ export function HazardMap() {
                   setTab(t);
                   if (t === "place") setDrawing(false);
                 }}
-                className={cn("h-9 rounded-[3px] px-3 text-small font-medium", tab === t ? "bg-accent text-on-accent" : "text-ink-2 hover:bg-surface-2")}
+                className={cn("h-9 rounded-[7px] px-3 text-small font-medium", tab === t ? "bg-accent text-on-accent" : "text-ink-2 hover:bg-surface-2")}
               >
                 {t === "place" ? "Place" : "Route"}
               </button>
@@ -538,7 +538,7 @@ export function HazardMap() {
                 ["evidence", "Stored inputs (forecasts and model values)"],
               ] as [keyof MapLayersOn, string][]
             ).map(([k, label]) => (
-              <label key={k} className="flex min-h-10 cursor-pointer items-center gap-2 text-small text-ink">
+              <label key={k} className="-mx-2 flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 text-small text-ink transition-colors hover:bg-surface-2">
                 <input
                   type="checkbox"
                   className="size-4 accent-[var(--accent)]"
@@ -549,14 +549,16 @@ export function HazardMap() {
               </label>
             ))}
           </fieldset>
-          <p className="mt-3 font-mono text-micro text-ink-2">Not available in this build</p>
-          <ul className="mt-1 flex flex-col gap-1.5">
+          <div className="mt-4 rounded-control border border-dashed border-line-strong bg-surface-2/60 p-3">
+          <p className="font-mono text-micro text-ink-2">Not available in this build</p>
+          <ul className="mt-2 flex flex-col gap-2">
             {UNAVAILABLE_LAYERS.map((l) => (
               <li key={l.name} className="text-micro text-ink-3">
                 <span className="text-ink-2">{l.name}</span>: {l.reason}
               </li>
             ))}
           </ul>
+          </div>
           <p className="mt-3 text-micro text-ink-3">No heatmaps or interpolated surfaces are drawn: the records are too sparse for that to mean anything.</p>
         </Panel>
 

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { AssistantLauncher } from "@/components/assistant/assistant-launcher";
 import { Dialog } from "@/components/ui/dialog";
 import { ToastProvider } from "@/components/ui/toast";
@@ -17,8 +19,37 @@ import { ThemeToggle } from "./theme-toggle";
  * Application shell: fixed sidebar from 1024 px, a drawer below that, and a sticky header
  * with search, evidence status, notices and theme. Pages render into <main>.
  */
+const RAIL_KEY = "sachet.rail.v1";
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    // The saved rail width is only known in the browser, so it is applied after the first render.
+    const t = window.setTimeout(() => {
+      try {
+        setCompact(localStorage.getItem(RAIL_KEY) === "compact");
+      } catch {
+        /* storage unavailable: full rail */
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const toggleRail = () => {
+    setCompact((c) => {
+      try {
+        localStorage.setItem(RAIL_KEY, c ? "full" : "compact");
+      } catch {
+        /* storage unavailable: applies for this visit */
+      }
+      return !c;
+    });
+    // MapLibre and charts measure their container; tell them the width changed.
+    window.setTimeout(() => window.dispatchEvent(new Event("resize")), 220);
+  };
   return (
     <WorkspaceProvider>
       <ToastProvider>
@@ -28,26 +59,39 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-          <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
-            <div className="flex h-16 items-center border-b border-line px-4">
-              <Logo height={34} />
+        <div className={cn("min-h-dvh lg:grid lg:transition-[grid-template-columns] lg:duration-200", compact ? "lg:grid-cols-[4.5rem_minmax(0,1fr)]" : "lg:grid-cols-[16rem_minmax(0,1fr)]")}>
+          <aside className="sticky top-0 hidden h-dvh flex-col overflow-hidden bg-rail text-rail-ink shadow-[inset_-1px_0_0_var(--rail-line)] lg:flex">
+            <div className={cn("flex h-16 items-center", compact ? "justify-center px-0" : "px-6")}>
+              {compact ? <Logo height={34} symbol /> : <Logo height={34} onDark />}
             </div>
-            <div className="flex-1 overflow-y-auto px-3 py-4">
-              <NavList />
+            <div className="relative min-h-0 flex-1">
+              <div className="rail-contours pointer-events-none absolute inset-x-0 bottom-0 h-56" aria-hidden="true" />
+              <div className={cn("relative h-full overflow-y-auto pt-4 pb-8 [scrollbar-color:var(--rail-line)_transparent]", compact ? "px-3" : "px-4")}>
+                <NavList tone="rail" compact={compact} />
+              </div>
             </div>
-            <p className="border-t border-line px-4 py-3 font-mono text-micro text-ink-3">
-              Build: data engine · keyless sources only
-            </p>
+            <div className={cn("flex items-center gap-2 border-t border-rail-line py-3", compact ? "justify-center px-0" : "pr-3 pl-6")}>
+              {!compact && <p className="min-w-0 flex-1 font-mono text-micro text-rail-ink-3">Build: data engine · keyless sources only</p>}
+              <button
+                type="button"
+                onClick={toggleRail}
+                aria-label={compact ? "Show menu labels" : "Collapse menu to icons"}
+                aria-pressed={compact}
+                title={compact ? "Show menu labels" : "Collapse menu to icons"}
+                className="press grid size-10 shrink-0 place-items-center rounded-control text-rail-ink-2 hover:bg-rail-hover hover:text-rail-ink"
+              >
+                {compact ? <PanelLeftOpen className="size-[18px]" aria-hidden="true" /> : <PanelLeftClose className="size-[18px]" aria-hidden="true" />}
+              </button>
+            </div>
           </aside>
 
           <div className="flex min-w-0 flex-col">
-            <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur-sm sm:px-4 lg:px-6">
+            <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-4 shadow-none! sm:px-6 lg:px-10">
               <button
                 type="button"
                 onClick={() => setDrawer(true)}
                 aria-label="Open navigation"
-                className="inline-flex size-9 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 lg:hidden"
+                className="inline-flex size-10 items-center justify-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink lg:hidden"
               >
                 <Menu className="size-5" aria-hidden="true" />
               </button>
@@ -64,7 +108,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </header>
             <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
-              {children}
+              <div key={pathname} className="page-enter">
+                {children}
+              </div>
             </main>
           </div>
         </div>
