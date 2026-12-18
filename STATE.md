@@ -321,3 +321,11 @@ until Prompt 6; and add its "Prompt N Complete" section to this file.
   `assessments[].{level,explanation,factors,missing,confidence,validUntil}` and `summary.drivers`; the field
   page uses the same call with the device point; incidents timeline uses `/api/sachet/incidents`; the
   assistant gets read-only tools over `assessPlace(store:false)`, `listIncidents`, `listSources`.
+
+## Prompt UX Redesign (not started; superseded)
+
+Requested at 16:32 local, after the 16:30 feature freeze. A per-hazard area panel for the map was drafted on branch
+`claude/project-thread-0paxl6`, but Sachet Prompt 4 (#12) then shipped its own place check, route check and field
+safety screens, so that draft was dropped in favour of main. The rest of the redesign prompt is not done: navigation
+IA rename and role-based hiding, mobile bottom tabs, incident review split view, multi-step alert wizard, a dedicated
+Data Health page, `docs/UI_STYLE_GUIDE.md`, `NAVIGATION.md`, `COMPONENTS.md`, new screenshots and an Axe/Lighthouse audit.
