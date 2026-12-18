@@ -15,6 +15,14 @@ Team 29
 
 <img src="docs/photos/second-place-award.jpg" alt="The team receiving the second-place award and medals at the Trinity International SSN College Hackathon, organised by HISSAN and managed by Lets Learn" width="560">
 
+<br><br>
+
+<a href="https://larp-gamma-roan.vercel.app"><img src="https://img.shields.io/badge/OPEN%20THE%20LIVE%20APP-larp--gamma--roan.vercel.app-1D5C75?style=for-the-badge&logo=vercel&logoColor=white" alt="Open the live Sachet app at larp-gamma-roan.vercel.app" height="44"></a>
+
+## 👉 [Try Sachet live: larp-gamma-roan.vercel.app](https://larp-gamma-roan.vercel.app)
+
+No sign-in or install needed. It opens in any browser, on a phone or a laptop.
+
 </div>
 
 > **Status:** prototype for evaluation, not an official warning system. Alert delivery is simulated and nothing is
