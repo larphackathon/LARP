@@ -9,7 +9,7 @@
 A working prototype of an evidence-first hazard and climate platform. Every number says what it is, when it is
 valid, where it came from and how old it is.
 
-### 🏆 2ND PLACE — TRINITY INTERNATIONAL SSN COLLEGE HACKATHON
+### 🏆 2ND PLACE — TRINITY INTERNATIONAL SS & COLLEGE HACKATHON
 
 Team 29
 
