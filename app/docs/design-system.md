@@ -60,10 +60,10 @@ badge, legend and filter, and the dashboard opens by counting them. Honesty abou
 
 | Default I would reach for | Replaced with |
 | --- | --- |
-| Dark navy dashboard with one neon accent | Light mist workspace, dark theme optional and fully tokenised |
+| Dark navy dashboard with one neon accent | Light mist workspace; five tokenised themes, dark ones included, each contrast-tested |
 | Row of identical floating KPI cards with shadows | One bordered metric strip with hairline dividers; shadows only on overlays |
 | Big hero number with gradient | A ledger of what kind of data is on screen |
-| Globe or leaf logo | Isolines around one observation point |
+| Globe or leaf logo | The team's official brand mark (three belts in a Fjord tile), used unmodified from `public/brand/` |
 | Inter | Instrument Sans with IBM Plex Mono |
 | "Precipitation chart" titles | Titles that state the answer; sample chart titled for what it demonstrates |
 | Entrance animations | None. Only hover, focus and state changes move; `prefers-reduced-motion` respected |
@@ -105,3 +105,33 @@ every alert surface.
 stale, unavailable, not checked yet; icon + words), `VerificationBadge` (unverified, under review, verified,
 rejected, duplicate) and `Timestamp` (Nepal Time with the UTC value on hover, always with a label such as
 Valid, Issued, Reported or Retrieved).
+
+## 7. Themes
+
+Five themes ship, chosen from the palette button in the top bar and remembered in this browser:
+
+| Id | Name | Scheme | Character |
+| --- | --- | --- | --- |
+| `light` | Premium Light | light | Neutral white and cool grey, Fjord-blue accent. The default. |
+| `dark` | Premium Dark | dark | Charcoal (about #0f1113, never pure black) with a bright glacier accent. |
+| `midnight` | Midnight | dark | Deep navy with a cyan accent, for dim rooms and projectors. |
+| `nature` | Nature | light | Sage and cream surfaces with Terrace green. |
+
+How it works: `src/config/themes.ts` lists the themes and holds the pre-paint script. Each theme's colours live in
+`src/app/globals.css` under `[data-theme="<id>"]` and override only what differs from the light or dark base.
+`<html>` carries both `data-theme` and `data-scheme` (`light` or `dark`); things that only care about light or dark
+(map basemap, logo variant, browser chrome) follow `data-scheme`. Components never use a colour value, only tokens.
+
+To add a theme: add it to `THEMES`, add its token block, run `npm test`. `test/themes.test.ts` fails if any text or
+surface pair drops below its WCAG 2.2 AA threshold in that theme.
+
+## 8. Premium redesign (18 Dec 2026)
+
+Presentation only; no data, map, search or AI logic changed. Tokens live in `src/app/globals.css`.
+
+- **Rail.** The sidebar is a dark rail in every theme (`--rail`, `--rail-ink*`, `--rail-active`, `--rail-accent`), with the official on-dark lockup and a faint contour motif. The button at its foot collapses it to icons (official symbol file, labels kept for screen readers and as tooltips); the choice is stored as `sachet.rail.v1`.
+- **Glass.** `.glass` and `.glass-strong` (components layer) are for surfaces that float over content: the header, theme and notice menus, toasts, map search results and status, MapLibre controls and popups, and the Saathi panel. They are 62 to 86 percent opaque, fall back to `--surface` without `backdrop-filter`, and turn solid under `prefers-reduced-transparency`. Panels and cards stay solid.
+- **Ambient light.** Two soft pools of the theme accent (`--ambient-1`, `--ambient-2`) sit behind the canvas, so the glass has something to frost. The dashboard welcome uses `.hero-contours`, the contour drawing masked in the accent colour.
+- **Type and space.** Body 16/24, small 14/20, micro 12/16, h3 16/24, h2 20/28, h1 28/36, value 28/36 mono; navigation 15 px. Spacing on an 8-point grid; radii badge 6, control 10, panel 16; shadows card, raised, overlay. Content width 1280 px; each page title has a short accent mark on its rule.
+- **Motion.** `.page-enter` (one entrance per route), `.message-enter` (new chat messages), `.press` (buttons scale to 0.97), `.menu-enter` (menus and toasts). 160 to 280 ms, ease-out, and all inside `prefers-reduced-motion: no-preference`.
+- **Contrast.** `test/themes.test.ts` checks the rail pairs as well as the page pairs in all four themes.

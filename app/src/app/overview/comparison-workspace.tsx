@@ -347,7 +347,7 @@ export function ComparisonWorkspace() {
   const [indicator, setIndicator] = useState<CountryIndicator>("co2_emissions_per_capita");
   const ind = getIndicator(indicator)!;
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
       <RankingPanel indicator={indicator} setIndicator={setIndicator} />
       <CountryMatrix />
       <CountrySeriesPanel

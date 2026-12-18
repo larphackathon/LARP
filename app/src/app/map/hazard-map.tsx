@@ -8,6 +8,7 @@ import { Crosshair, Expand, LocateFixed, MapPin } from "lucide-react";
 import { HAZARD_LABEL, RISK_LEVEL_META, VERIFICATION_LABEL } from "@/core/sachet";
 import { MAP_RECORD_TYPES, type MapRecordType } from "@/core/sachet-map";
 import { useApi } from "@/lib/use-api";
+import type { Place as GeoPlace } from "@/lib/api-types";
 import type { DistrictRisk, DistrictRiskLayer, FeaturesResponse, MapFeature, MapFeatureProps } from "@/lib/sachet-map-types";
 import { bboxOf, parseCoordinates, type BBox, type Geometry } from "@/services/geo/geometry";
 import type { LonLat } from "@/services/geo/spatial";
@@ -24,12 +25,23 @@ import { RecordSymbol, RiskSwatch } from "@/modules/sachet/map-symbols";
 import { PlaceCheck, PlaceCheckEmpty, type PlaceQuery } from "@/modules/sachet/place-check";
 import { RouteCheck } from "@/modules/sachet/route-check";
 import { cn } from "@/lib/cn";
-import { NEPAL_BOUNDS, riskKey, type AreaCollection, type MapLayersOn } from "./map-canvas";
+import { loadMapLibre } from "@/lib/maplibre";
+import { riskKey, type AreaCollection, type MapLayersOn } from "./map-canvas";
+import { AREAS_URL, evidenceUrl, incidentsUrl, NEPAL_BOUNDS, NEPAL_VIEW, RISK_URL, viewKey } from "./map-requests";
 
-const MapCanvas = dynamic(() => import("./map-canvas").then((m) => m.MapCanvas), {
+const loadCanvas = () => import("./map-canvas");
+const MapCanvas = dynamic(() => loadCanvas().then((m) => m.MapCanvas), {
   ssr: false,
   loading: () => <Skeleton className="h-full w-full" />,
 });
+
+// Start downloading the map code and MapLibre as soon as this module runs in the browser, in parallel
+// with hydration, instead of one after the other once the map mounts (measured: the library used to start
+// only after the canvas chunk had loaded and its effect had run).
+if (typeof window !== "undefined") {
+  void loadCanvas().catch(() => {});
+  void loadMapLibre().catch(() => {});
+}
 
 const PERIODS = [
   { value: "7", label: "Last 7 days" },
@@ -42,13 +54,6 @@ const HAZARD_FILTERS = ["wildlife", "flood", "rain", "landslide", "fire", "other
 /** Day N days before today (UTC), for the event-date filter. */
 function dayOffset(days: number): string {
   return new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
-}
-
-/** Snaps a view to a 0.5° grid (plus a margin) so small pans reuse the same request. */
-function snap(b: BBox): string {
-  const f = (v: number, up: boolean) => (up ? Math.ceil(v * 2) / 2 + 0.5 : Math.floor(v * 2) / 2 - 0.5);
-  const s = [Math.max(75, f(b[0], false)), Math.max(20, f(b[1], false)), Math.min(95, f(b[2], true)), Math.min(35, f(b[3], true))];
-  return s.join(",");
 }
 
 const UNAVAILABLE_LAYERS = [
@@ -74,8 +79,8 @@ const UNAVAILABLE_LAYERS = [
 /** The Sachet hazard map: layers, filters, legend, place check, route check and list alternatives. */
 export function HazardMap() {
   const params = useSearchParams();
-  const districts = useApi<AreaCollection>("/api/sachet/areas?level=district&format=geojson");
-  const riskApi = useApi<DistrictRiskLayer>("/api/sachet/map/risk");
+  const districts = useApi<AreaCollection>(AREAS_URL);
+  const riskApi = useApi<DistrictRiskLayer>(RISK_URL);
   const [layers, setLayers] = useState<MapLayersOn>({
     risk: true,
     boundaries: true,
@@ -85,7 +90,7 @@ export function HazardMap() {
   const [hazard, setHazard] = useState("");
   const [period, setPeriod] = useState<string>("all");
   const [status, setStatus] = useState("");
-  const [view, setView] = useState<string>(snap(NEPAL_BOUNDS));
+  const [view, setView] = useState<string>(NEPAL_VIEW);
   const [basemap, setBasemap] = useState<"loading" | "vector" | "fallback">("loading");
   const [mapFailed, setMapFailed] = useState<string | null>(null);
   const [tab, setTab] = useState<"place" | "route">(params.get("mode") === "route" ? "route" : "place");
@@ -112,16 +117,10 @@ export function HazardMap() {
   } | null>(null);
 
   const from = useMemo(() => (period === "all" ? undefined : dayOffset(Number(period))), [period]);
-  const filterQs = new URLSearchParams({
-    bbox: view,
-    ...(hazard && { hazard }),
-    ...(from && { from }),
-    ...(status && { status }),
-  }).toString();
-  const incidents = useApi<FeaturesResponse>(layers.incidents ? `/api/sachet/map/features?layer=incidents&${filterQs}` : null);
+  const incidents = useApi<FeaturesResponse>(layers.incidents ? incidentsUrl({ view, hazard, from, status }) : null);
   const evidenceHazard = hazard === "rain" || hazard === "flood" || hazard === "fire" ? hazard : "";
   const evidence = useApi<FeaturesResponse>(
-    layers.evidence ? `/api/sachet/map/features?layer=evidence&bbox=${view}${evidenceHazard ? `&hazard=${evidenceHazard}` : ""}` : null,
+    layers.evidence ? evidenceUrl(view, evidenceHazard) : null,
   );
 
   const riskById = useMemo(() => (riskApi.data ? Object.fromEntries(riskApi.data.districts.map((d) => [d.areaId, d])) : null), [riskApi.data]);
@@ -175,6 +174,27 @@ export function HazardMap() {
   }, [search, districtList]);
   const coord = parseCoordinates(search);
 
+  // Towns, villages and landmarks that are not districts: looked up through our own /api/geocode route
+  // (Open-Meteo place search), after a short pause in typing, and limited to Nepal because Sachet covers Nepal.
+  const [typed, setTyped] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setTyped(search.trim()), 350);
+    return () => window.clearTimeout(t);
+  }, [search]);
+  const wantPlaces = typed.length >= 3 && typed === search.trim() && !parseCoordinates(typed);
+  const found = useApi<{ places: GeoPlace[] }>(wantPlaces ? `/api/geocode?q=${encodeURIComponent(typed)}&country=NP` : null);
+  const places = useMemo(
+    () => (found.status === "ready" ? found.data.places.filter((p) => p.countryCode === "NP").slice(0, 6) : []),
+    [found],
+  );
+  const searching = search.trim().length >= 3 && (typed !== search.trim() || found.status === "loading");
+  const chooseGeoPlace = (p: GeoPlace) => {
+    choosePoint(p.lat, p.lon);
+    zoomTo(p.lat, p.lon, 0.08);
+    setSearch("");
+    setTyped("");
+  };
+
   const askLocation = () => {
     if (!("geolocation" in navigator)) return setGeo({ state: "unavailable" });
     setGeo({ state: "asking" });
@@ -201,8 +221,8 @@ export function HazardMap() {
 
   return (
     // Mobile: one column in reading order (map, details, check, layers, legend, lists). Desktop: two columns.
-    <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-      <div className="contents xl:flex xl:w-2/3 xl:min-w-0 xl:flex-col xl:gap-5">
+    <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+      <div className="contents xl:flex xl:w-2/3 xl:min-w-0 xl:flex-col xl:gap-6">
         <Panel
           id="map"
           title="Hazard map of Nepal"
@@ -218,13 +238,13 @@ export function HazardMap() {
             </p>
           }
         >
-          <div className="flex flex-col gap-3 border-b border-line px-4 pb-3">
+          <div className="flex flex-col gap-4 border-b border-line px-4 pb-5 sm:px-6">
             <div className="flex flex-wrap items-start gap-2">
               <div className="relative min-w-0 flex-1 basis-56">
                 <SearchInput
                   id="map-search"
-                  label="Search a district or type coordinates"
-                  placeholder="District name, or 27.68, 84.43"
+                  label="Search a district or place, or type coordinates"
+                  placeholder="District, town or village, or 27.68, 84.43"
                   value={search}
                   onValueChange={setSearch}
                   onKeyDown={(e) => {
@@ -236,6 +256,8 @@ export function HazardMap() {
                     } else if (matches[0]) {
                       chooseArea(matches[0].id);
                       setSearch("");
+                    } else if (places[0]) {
+                      chooseGeoPlace(places[0]);
                     }
                   }}
                   aria-describedby="map-search-hint"
@@ -243,9 +265,9 @@ export function HazardMap() {
                 <p id="map-search-hint" className="sr-only">
                   Results appear below. Press Enter to choose the first result.
                 </p>
-                {(matches.length > 0 || coord) && (
+                {(matches.length > 0 || coord || places.length > 0 || searching || (wantPlaces && found.status !== "loading" && matches.length === 0)) && (
                   <ul
-                    className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-control border border-line bg-surface shadow-lg"
+                    className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-control border glass-strong menu-enter shadow-overlay"
                     aria-label="Search results"
                   >
                     {coord && (
@@ -273,10 +295,32 @@ export function HazardMap() {
                             setSearch("");
                           }}
                         >
-                          {m.properties.name}
+                          {m.properties.name} <span className="text-ink-3">· district</span>
                         </button>
                       </li>
                     ))}
+                    {places.map((pl) => (
+                      <li key={pl.id}>
+                        <button
+                          type="button"
+                          className="min-h-10 w-full px-3 py-2 text-left text-small text-ink hover:bg-surface-2"
+                          onClick={() => chooseGeoPlace(pl)}
+                        >
+                          {pl.name}
+                          {pl.admin1 ? <span className="text-ink-3">, {pl.admin1}</span> : null}
+                        </button>
+                      </li>
+                    ))}
+                    {searching && matches.length === 0 && places.length === 0 && (
+                      <li className="px-3 py-2 text-small text-ink-3" role="status">
+                        Searching…
+                      </li>
+                    )}
+                    {!searching && wantPlaces && matches.length === 0 && places.length === 0 && (
+                      <li className="px-3 py-2 text-small text-ink-3" role="status">
+                        {found.status === "error" ? "Place search is unavailable right now. Try a district name or coordinates." : "No match in Nepal. Try another spelling, a district name, or coordinates."}
+                      </li>
+                    )}
                   </ul>
                 )}
               </div>
@@ -328,7 +372,7 @@ export function HazardMap() {
               </div>
             </div>
           </div>
-          <div className="relative h-[22rem] sm:h-[32rem]">
+          <div className="relative h-[24rem] bg-surface-2 sm:h-[34rem]">
             {districts.status === "error" ? (
               <ErrorState title="Boundaries could not load" onRetry={districts.retry} className="m-4">
                 {districts.error} The place and route checks beside the map still work once the database answers.
@@ -353,19 +397,19 @@ export function HazardMap() {
                 }}
                 onFeatureClick={(p, at) => setSelected({ p, at })}
                 onRouteClick={(at) => setRoute((r) => (r.length >= 200 ? r : [...r, [Math.round(at.lon * 1e5) / 1e5, Math.round(at.lat * 1e5) / 1e5]]))}
-                onView={(b) => setView(snap(b))}
+                onView={(b) => setView(viewKey(b))}
                 onBasemap={setBasemap}
                 onFail={setMapFailed}
               />
             )}
             {drawing && tab === "route" && (
-              <p className="pointer-events-none absolute top-2 left-2 rounded-control border border-line bg-surface/95 px-2 py-1 text-micro text-ink" role="status">
+              <p className="pointer-events-none absolute top-3 left-3 rounded-control border glass-strong px-2.5 py-1.5 text-micro text-ink shadow-card" role="status">
                 <Crosshair className="mr-1 inline size-3.5" aria-hidden="true" />
                 Drawing a manual route: click to add points
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-micro text-ink-3" aria-live="polite">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2 sm:px-6 text-micro text-ink-3" aria-live="polite">
             {layers.incidents &&
               (incidents.status === "error" ? (
                 <span className="text-danger">Incidents could not load: {incidents.error}</span>
@@ -426,7 +470,7 @@ export function HazardMap() {
         </Panel>
       </div>
 
-      <div className="contents xl:flex xl:w-1/3 xl:min-w-0 xl:flex-col xl:gap-5">
+      <div className="contents xl:flex xl:w-1/3 xl:min-w-0 xl:flex-col xl:gap-6">
         {selected && (
           <div className="order-2 xl:order-none">
             <RecordDetail s={selected} onClose={() => setSelected(null)} onCheck={() => choosePoint(selected.at.lat, selected.at.lon)} />
@@ -451,7 +495,7 @@ export function HazardMap() {
                   setTab(t);
                   if (t === "place") setDrawing(false);
                 }}
-                className={cn("h-9 rounded-[3px] px-3 text-small font-medium", tab === t ? "bg-accent text-on-accent" : "text-ink-2 hover:bg-surface-2")}
+                className={cn("h-9 rounded-[7px] px-3 text-small font-medium", tab === t ? "bg-accent text-on-accent" : "text-ink-2 hover:bg-surface-2")}
               >
                 {t === "place" ? "Place" : "Route"}
               </button>
@@ -494,7 +538,7 @@ export function HazardMap() {
                 ["evidence", "Stored inputs (forecasts and model values)"],
               ] as [keyof MapLayersOn, string][]
             ).map(([k, label]) => (
-              <label key={k} className="flex min-h-10 cursor-pointer items-center gap-2 text-small text-ink">
+              <label key={k} className="-mx-2 flex min-h-10 cursor-pointer items-center gap-3 rounded-control px-2 text-small text-ink transition-colors hover:bg-surface-2">
                 <input
                   type="checkbox"
                   className="size-4 accent-[var(--accent)]"
@@ -505,14 +549,16 @@ export function HazardMap() {
               </label>
             ))}
           </fieldset>
-          <p className="mt-3 font-mono text-micro text-ink-2">Not available in this build</p>
-          <ul className="mt-1 flex flex-col gap-1.5">
+          <div className="mt-4 rounded-control border border-dashed border-line-strong bg-surface-2/60 p-3">
+          <p className="font-mono text-micro text-ink-2">Not available in this build</p>
+          <ul className="mt-2 flex flex-col gap-2">
             {UNAVAILABLE_LAYERS.map((l) => (
               <li key={l.name} className="text-micro text-ink-3">
                 <span className="text-ink-2">{l.name}</span>: {l.reason}
               </li>
             ))}
           </ul>
+          </div>
           <p className="mt-3 text-micro text-ink-3">No heatmaps or interpolated surfaces are drawn: the records are too sparse for that to mean anything.</p>
         </Panel>
 

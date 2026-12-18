@@ -5,7 +5,7 @@ import { Eraser, PenLine, Route as RouteIcon, ShieldAlert, Undo2 } from "lucide-
 import { HAZARD_LABEL } from "@/core/sachet";
 import { ROUTE_TEXT } from "@/core/sachet-map";
 import type { RouteAssessment, RouteHazardSection } from "@/lib/sachet-map-types";
-import { lineLengthKm, parseRouteText, ROUTE_LIMITS, type LonLat } from "@/services/geo/spatial";
+import { lineLengthKm, parseRouteText, ROUTE_LIMITS, routeIsOnePlace, type LonLat } from "@/services/geo/spatial";
 import { Button } from "@/components/ui/button";
 import { Label, Select } from "@/components/ui/controls";
 import { ErrorState } from "@/components/ui/states";
@@ -90,6 +90,11 @@ export function RouteCheck({ route, setRoute, drawing, setDrawing }: RouteCheckP
         {route.length} point{route.length === 1 ? "" : "s"}
         {route.length > 1 ? ` · ${lineLengthKm(route).toFixed(1)} km of straight lines` : route.length === 1 ? " · add at least one more" : ""}
       </p>
+      {routeIsOnePlace(route) && (
+        <p className="text-small text-danger" role="alert">
+          Start and end are the same place. Pick a different end point to check a route.
+        </p>
+      )}
       <details className="rounded-control border border-line px-3 py-2">
         <summary className="cursor-pointer text-small text-ink-2">Type the points instead (keyboard alternative)</summary>
         <Label htmlFor="route-text" className="mt-2">
@@ -125,7 +130,7 @@ export function RouteCheck({ route, setRoute, drawing, setDrawing }: RouteCheckP
             ))}
           </Select>
         </div>
-        <Button variant="primary" onClick={run} disabled={route.length < 2 || state.status === "loading"}>
+        <Button variant="primary" onClick={run} disabled={route.length < 2 || routeIsOnePlace(route) || state.status === "loading"}>
           <RouteIcon className="size-4" aria-hidden="true" />
           {state.status === "loading" ? "Checking…" : "Check exposure along this route"}
         </Button>

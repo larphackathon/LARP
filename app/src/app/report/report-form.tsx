@@ -67,7 +67,7 @@ export function ReportForm() {
   const issueFor = (k: string) => error?.issues.find((i) => i.path === k)?.message;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Panel id="report-form" title="What did you see?" description="Hazards only: wildlife, flood, landslide, fire, smoke, heavy rain or another environmental hazard. Sachet does not accept reports about people, crowds or unrest.">
         <SessionBar session={session} className="mb-4" />
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

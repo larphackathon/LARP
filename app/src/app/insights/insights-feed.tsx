@@ -99,7 +99,7 @@ export function InsightsFeed() {
   const { status, data, error, retry } = useApi<InsightsResponse>(`/api/insights?${params}`);
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
       <section aria-labelledby="flagged" className="space-y-3 xl:col-span-7">
         <h2 id="flagged" className="text-h2 font-semibold">
           What the rules flagged

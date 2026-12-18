@@ -32,7 +32,7 @@ export function OpsHealth() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <SessionBar session={session} />
       {h.status === "error" ? (
         <ErrorState title="Health could not load" onRetry={h.retry}>{h.error}</ErrorState>
@@ -40,7 +40,7 @@ export function OpsHealth() {
         <PanelSkeleton lines={6} />
       ) : (
         <>
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-3">
             <Panel id="ops-app" title="Application and database" headingLevel="h2">
               <ul className="flex flex-col gap-2 text-small text-ink-2">
                 <li className="flex items-center gap-2"><Activity className="size-4 text-ink-3" aria-hidden="true" /><StatusIndicator state="healthy" /> Application responding · demo mode fixed on</li>

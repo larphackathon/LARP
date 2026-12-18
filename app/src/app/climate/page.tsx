@@ -31,7 +31,7 @@ export default function ClimateCommandCenterPage() {
         <CommandCenter />
 
         <h2 className="mt-8 mb-3 text-h2 font-semibold">Evidence and sources</h2>
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <Panel
             id="monitoring"
             title="Where the numbers come from"

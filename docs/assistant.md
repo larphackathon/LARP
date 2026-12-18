@@ -94,6 +94,19 @@ errors and shown as failed. Results are capped at 14,000 characters.
 characters) to `/assistant`, which sends it with the question. The server wraps it in a `<selected_context>`
 block marked as data, not instructions.
 
+## Page awareness, greeting and the built-in guide
+
+Saathi knows which page it is opened on (`pageHelp` in `src/ai/guide.ts`, built from the navigation registry plus
+short reviewed how-to text). The empty panel shows what the page is for and suggests questions for it. A typed
+question carries a small `page` context (the page's purpose and how to use it, never user data) so Gemini answers
+in context. A first-time visitor gets a one-time welcome bubble; whether it was shown, and whether the person
+hid Saathi, are the only things stored (`sachet.saathi.v1` in `localStorage`).
+
+When Gemini is not configured, or after a failed answer, the panel explains the cause in plain words
+(`explainFailure`) and offers the **built-in guide**: fixed, reviewed text about how Sachet works. It is labelled
+"Built-in guide, not AI", links only to existing pages, declines questions that need live data, and is excluded
+from the history sent to Gemini. It is not a substitute for the assistant and cannot read any data.
+
 ## Security and privacy
 
 - `GEMINI_API_KEY` is read only on the server (`src/server/env.ts`); it is never sent to the browser or logged.

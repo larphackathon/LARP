@@ -19,13 +19,13 @@ export function EvidenceStatus({ className }: { className?: string }) {
     <Link
       href="/methodology#sources"
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-control border px-2.5 font-mono text-micro transition-colors",
-        failing ? "border-warning/40 bg-warning-soft text-warning hover:border-warning" : "border-line-strong bg-surface text-ink-2 hover:text-ink",
+        "inline-flex h-9 items-center gap-2 rounded-control border px-3 font-mono text-micro transition-colors",
+        failing ? "border-warning/40 bg-warning-soft text-warning hover:border-warning" : "border-line bg-surface text-ink-2 shadow-card hover:border-line-strong hover:text-ink",
         className,
       )}
       title="Integrated sources that answered their most recent request on this server. Sources not asked yet are not counted as responding."
     >
-      <span aria-hidden="true" className={cn("size-1.5 rounded-full", failing ? "bg-warning" : ok ? "bg-positive" : "border border-ink-3")} />
+      <span aria-hidden="true" className={cn("size-2 rounded-full", failing ? "bg-warning" : ok ? "bg-positive" : "border border-ink-3")} />
       <span>{label}</span>
       <span className="sr-only">Open data sources.</span>
     </Link>

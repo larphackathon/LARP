@@ -28,7 +28,7 @@ export function SachetDashboard() {
     );
   if (!s.data)
     return (
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12" aria-busy="true">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12" aria-busy="true">
         <PanelSkeleton className="xl:col-span-12" lines={2} />
         <PanelSkeleton className="xl:col-span-7" lines={5} />
         <PanelSkeleton className="xl:col-span-5" lines={5} />
@@ -37,7 +37,7 @@ export function SachetDashboard() {
   const d = s.data;
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
       <section aria-labelledby="coverage-title" className="rounded-panel border border-line bg-surface xl:col-span-12">
         <h2 id="coverage-title" className="sr-only">Coverage</h2>
         <dl className="grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
@@ -100,7 +100,7 @@ export function SachetDashboard() {
         )}
       </Panel>
 
-      <div className="flex min-w-0 flex-col gap-5 xl:col-span-5">
+      <div className="flex min-w-0 flex-col gap-6 xl:col-span-5">
         <Panel id="observations" title="Observations and model values" description="What was measured or modelled for a past or present time. Never mixed with forecasts.">
           {d.evidence.filter((e) => e.kind !== "forecast").length ? (
             <ul>{d.evidence.filter((e) => e.kind !== "forecast").map((e) => <EvidenceItem key={e.id} e={e} />)}</ul>

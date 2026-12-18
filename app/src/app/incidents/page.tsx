@@ -14,7 +14,7 @@ export default function IncidentsPage() {
   return (
     <PageContainer>
       <PageHeader item={page} />
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <ReviewQueue />
         <Suspense fallback={<PanelSkeleton lines={5} />}>
           <IncidentTimeline />

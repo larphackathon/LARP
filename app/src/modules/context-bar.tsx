@@ -13,7 +13,7 @@ export function ContextBar() {
   const { location, range, setRange } = useWorkspace();
   const [open, setOpen] = useState(false);
   return (
-    <div className="mb-5 flex flex-col gap-3 rounded-panel border border-line bg-surface p-3 lg:flex-row lg:items-start lg:justify-between">
+    <div className="mb-6 flex flex-col gap-3 rounded-panel border border-line bg-surface p-3 lg:flex-row lg:items-start lg:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <MapPin className="size-4 shrink-0 text-ink-3" aria-hidden="true" />
         <p className="min-w-0 text-body">

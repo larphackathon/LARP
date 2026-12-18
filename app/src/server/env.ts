@@ -34,6 +34,10 @@ const EnvSchema = z.object({
   GEMINI_MODEL: optionalSecret,
   /** Optional second model, used only when the first is unavailable. Must be checked for cost first. */
   GEMINI_FALLBACK_MODEL: optionalSecret,
+  /** Override the Live API (voice) model id in src/config/ai.ts */
+  GEMINI_LIVE_MODEL: optionalSecret,
+  /** Voice conversations with Saathi (Gemini Live). "off" hides the microphone; text chat stays. */
+  AI_VOICE: z.enum(["on", "off"]).default("on"),
   /** Which Gemini tier the key is on. Google Search grounding is offered only on "paid". */
   GEMINI_TIER: z.enum(["free", "paid"]).default("free"),
   /** Turn on the separate web research mode (Google Search grounding; paid tier only) */

@@ -21,11 +21,15 @@ const post = (path: string, body: unknown) => req(path, { method: "POST", body: 
 
 let providers: "ok" | "down" = "down";
 beforeAll(async () => {
+  // The recorded fixtures are from 2026-12-13 06:45 UTC; pin the clock there so forward-looking rules read them
+  // the same way on every day. Only Date is faked (and it keeps ticking), so timers, the database and run ordering behave normally.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-13T07:00:00Z"), shouldAdvanceTime: true });
   process.env.SACHET_PGLITE_DIR = "memory://";
   delete process.env.DATABASE_URL;
   await resetDb();
 });
 afterAll(async () => {
+  vi.useRealTimers();
   await resetDb();
   vi.unstubAllGlobals();
   delete process.env.SACHET_PGLITE_DIR;

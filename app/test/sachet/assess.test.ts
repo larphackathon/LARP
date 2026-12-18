@@ -33,6 +33,9 @@ let ip = 0;
 const req = (path: string, init?: RequestInit) => new Request(`http://localhost${path}`, { ...init, headers: { "x-forwarded-for": `10.7.0.${++ip % 250}`, ...(init?.headers ?? {}) } });
 
 beforeAll(async () => {
+  // The recorded fixtures are from 2026-12-13 06:45 UTC; pin the clock there so forward-looking rules read them
+  // the same way on every day. Only Date is faked (and it keeps ticking), so timers, the database and run ordering behave normally.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-13T07:00:00Z"), shouldAdvanceTime: true });
   process.env.SACHET_PGLITE_DIR = "memory://";
   process.env.INGEST_SECRET = "test-secret-test-secret-123";
   delete process.env.DATABASE_URL;
@@ -43,6 +46,7 @@ beforeAll(async () => {
   await getDb();
 }, 60_000);
 afterAll(async () => {
+  vi.useRealTimers();
   await resetDb();
   vi.unstubAllGlobals();
   delete process.env.SACHET_PGLITE_DIR;

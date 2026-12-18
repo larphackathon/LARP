@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Instrument_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import { AppShell } from "@/components/shell/app-shell";
 import { site } from "@/config/site";
+import { themeInitScript } from "@/config/themes";
 import "./globals.css";
 
 const instrument = Instrument_Sans({
@@ -17,26 +18,39 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+// Nepali text (captions, the robot's chest label). Loaded only when a page shows Devanagari.
+const devanagari = Noto_Sans_Devanagari({
+  variable: "--font-devanagari",
+  subsets: ["devanagari"],
+  weight: ["400", "600"],
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: { default: site.name, template: `%s · ${site.name}` },
   description: site.purpose,
+  icons: {
+    icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/brand/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#15232b" },
+    { media: "(prefers-color-scheme: light)", color: "#eef2f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1a20" },
   ],
 };
 
-// Applies the saved theme before first paint (no flash). Falls back to the OS preference.
-const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");if(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${instrument.variable} ${plexMono.variable}`}>
+    <html lang="en" data-theme="light" data-scheme="light" suppressHydrationWarning className={`${instrument.variable} ${plexMono.variable} ${devanagari.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
       </head>
       <body>
         <AppShell>{children}</AppShell>

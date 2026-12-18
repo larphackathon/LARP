@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, Globe2, Loader2, MessageSquarePlus, RotateCcw, Send, Square, Trash2, X, XCircle } from "lucide-react";
+import { AlertTriangle, Check, Copy, Globe2, Loader2, MessageSquarePlus, Mic, RotateCcw, Send, Square, Trash2, X } from "lucide-react";
+import { historyFor, INTERRUPTED, OFFLINE, readEvents, requestErrorMessage, SingleFlight } from "@/ai/client";
 import { takeHandoff, type AssistantContext } from "@/ai/context";
-import type { AssistantEvent, AssistantStatus, ChatMessage, ConversationDetail, ConversationSummary, ToolActivity } from "@/ai/messages";
-import type { SourceRef } from "@/ai/types";
+import type { AssistantStatus, ChatMessage, ConversationDetail, ConversationSummary } from "@/ai/messages";
 import { Button } from "@/components/ui/button";
 import { KindBadge } from "@/components/ui/kind-badge";
 import { cn } from "@/lib/cn";
+import { SourceList, ToolLine } from "@/components/assistant/answer-parts";
+import { openSaathi } from "@/components/assistant/assistant-launcher";
+import { SaathiRobot } from "@/components/assistant/saathi-robot";
 import { Markdown } from "./markdown";
 
 /**
@@ -34,29 +37,6 @@ function uid() {
   return Math.random().toString(36).slice(2);
 }
 
-async function readEvents(res: Response, onEvent: (e: AssistantEvent) => void) {
-  const reader = res.body!.getReader();
-  const dec = new TextDecoder();
-  let buf = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    let cut: number;
-    while ((cut = buf.indexOf("\n\n")) !== -1) {
-      const block = buf.slice(0, cut);
-      buf = buf.slice(cut + 2);
-      if (block.startsWith("data: ")) {
-        try {
-          onEvent(JSON.parse(block.slice(6)) as AssistantEvent);
-        } catch {
-          /* ignore a malformed event */
-        }
-      }
-    }
-  }
-}
-
 export function AssistantWorkspace() {
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
@@ -70,6 +50,12 @@ export function AssistantWorkspace() {
   const [notice, setNotice] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Synchronous guard: React state updates are async, so `busy` alone lets a double click send twice.
+  const flight = useRef(new SingleFlight());
+  const messagesRef = useRef<ChatMessage[]>([]);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
   const endRef = useRef<HTMLDivElement | null>(null);
   const followRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -118,9 +104,10 @@ export function AssistantWorkspace() {
 
   const send = useCallback(
     async (opts: { text?: string; regenerate?: boolean }) => {
-      if (busy) return;
       const text = (opts.text ?? "").trim();
       if (!opts.regenerate && !text) return;
+      if (!flight.current.begin()) return;
+      const history = historyFor(messagesRef.current);
       setRequestError(null);
       setNotice(null);
       setBusy(true);
@@ -143,14 +130,19 @@ export function AssistantWorkspace() {
         const res = await fetch("/api/assistant", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ conversationId: convId ?? undefined, message: opts.regenerate ? undefined : text, context: sentContext, mode: research ? "research" : "data", regenerate: opts.regenerate || undefined }),
+          body: JSON.stringify({ conversationId: convId ?? undefined, message: opts.regenerate ? undefined : text, context: sentContext, mode: research ? "research" : "data", regenerate: opts.regenerate || undefined, history: convId && history.length ? history : undefined }),
           signal: ctl.signal,
+        }).catch((err: unknown) => {
+          if (ctl.signal.aborted) throw err;
+          throw new RequestFailure(OFFLINE, true);
         });
         if (!res.ok || !res.body) {
-          const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
-          throw new Error(body?.error?.message ?? `The assistant answered with HTTP ${res.status}.`);
+          const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+          const r = requestErrorMessage(res.status, body);
+          if (res.status === 404 && convId) setConvId(null);
+          throw new RequestFailure(r.message, r.retryable);
         }
-        await readEvents(res, (e) => {
+        const result = await readEvents(res, (e) => {
           switch (e.type) {
             case "conversation":
               setConvId(e.conversation.id);
@@ -185,24 +177,43 @@ export function AssistantWorkspace() {
               break;
           }
         });
+        // The stream ended without a final event: the connection dropped or the server hit a limit.
+        if (!result.terminal) throw new RequestFailure(INTERRUPTED, true);
         setNotice(null);
       } catch (err) {
+        setNotice(null);
         if (ctl.signal.aborted) {
           updateLast((m) => ({ ...m, status: "stopped" }));
         } else {
-          const msg = err instanceof Error ? err.message : "The request failed.";
-          setRequestError(msg);
-          updateLast((m) => ({ ...m, status: "error", error: { code: "request", message: msg, retryable: true } }));
+          const failure = err instanceof RequestFailure ? err : new RequestFailure(INTERRUPTED, true);
+          updateLast((m) => ({ ...m, status: "error", error: { code: "request", message: failure.message, retryable: failure.retryable } }));
           if (tempUser && !convId) setDraft(text);
         }
       } finally {
+        flight.current.end();
         setBusy(false);
         abortRef.current = null;
         void refreshList();
       }
     },
-    [busy, context, convId, refreshList, research],
+    [context, convId, refreshList, research],
   );
+
+  /** Retry the last question: regenerate on the server when it has the conversation, otherwise send it again. */
+  const retry = useCallback(() => {
+    const ms = messagesRef.current;
+    const lastUser = [...ms].reverse().find((m) => m.role === "user");
+    if (convId && lastUser && !lastUser.id.startsWith("local-")) {
+      void send({ regenerate: true });
+      return;
+    }
+    if (!lastUser) return;
+    setMessages((cur) => {
+      const i = cur.lastIndexOf(lastUser);
+      return i === -1 ? cur : cur.slice(0, i);
+    });
+    void send({ text: lastUser.text });
+  }, [convId, send]);
 
   // A question handed over from another page ("Ask about this chart") is sent once the assistant is ready.
   useEffect(() => {
@@ -249,10 +260,10 @@ export function AssistantWorkspace() {
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <aside className="order-2 flex flex-col gap-4 lg:order-1 lg:col-span-3" aria-label="Conversations and assistant details">
-        <section className="rounded-panel border border-line bg-surface p-3" aria-labelledby="conv-title">
-          <div className="mb-2 flex items-center justify-between gap-2">
+        <section className="rounded-panel border border-line bg-surface p-4 shadow-card" aria-labelledby="conv-title">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <h2 id="conv-title" className="text-h3 font-semibold">Conversations</h2>
             <Button size="sm" variant="secondary" onClick={newConversation} disabled={busy}>
               <MessageSquarePlus className="h-4 w-4" aria-hidden /> New
@@ -261,16 +272,16 @@ export function AssistantWorkspace() {
           {list.length === 0 ? (
             <p className="text-small text-ink-3">None yet. Conversations stay on this server for {status?.limits.conversationHours ?? 20} hours without activity, visible only in this browser.</p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="-mx-2 space-y-0.5">
               {list.map((c) => (
-                <li key={c.id} className={cn("group flex items-center gap-1 rounded-control", c.id === convId && "bg-accent-soft")}>
-                  <button type="button" onClick={() => open(c.id)} className="min-w-0 flex-1 px-2 py-1.5 text-left" aria-current={c.id === convId ? "true" : undefined}>
+                <li key={c.id} className={cn("group flex items-center gap-1 rounded-control transition-colors", c.id === convId ? "bg-accent-soft" : "hover:bg-surface-2")}>
+                  <button type="button" onClick={() => open(c.id)} className="min-w-0 flex-1 px-3 py-2 text-left" aria-current={c.id === convId ? "true" : undefined}>
                     <span className="block truncate text-small font-medium text-ink">{c.title}</span>
                     <span className="block text-micro text-ink-3">
                       {c.turns} question{c.turns === 1 ? "" : "s"} · {dateFmt.format(new Date(c.updatedAt))}
                     </span>
                   </button>
-                  <button type="button" onClick={() => remove(c.id)} className="rounded p-1.5 text-ink-3 hover:bg-surface-2 hover:text-danger" aria-label={`Delete conversation ${c.title}`}>
+                  <button type="button" onClick={() => remove(c.id)} className="mr-1 rounded-control p-2 text-ink-3 hover:bg-danger-soft hover:text-danger" aria-label={`Delete conversation ${c.title}`}>
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
                 </li>
@@ -281,18 +292,26 @@ export function AssistantWorkspace() {
         <AssistantFacts status={status} />
       </aside>
 
-      <section aria-labelledby="chat-title" className="order-1 flex min-h-[32rem] flex-col rounded-panel border border-line bg-surface lg:order-2 lg:col-span-9">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <div className="flex items-center gap-2.5">
+      <section aria-labelledby="chat-title" className="order-1 flex min-h-[32rem] flex-col overflow-hidden rounded-panel border border-line bg-surface shadow-card lg:order-2 lg:col-span-9 lg:h-[calc(100dvh-15rem)] lg:min-h-[36rem]">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-3">
             <AssistantMark />
             <div>
-              <h2 id="chat-title" className="text-h3 font-semibold">Climate Intelligence Assistant</h2>
+              <h2 id="chat-title" className="flex flex-wrap items-center gap-2 text-h3 font-semibold">
+                Climate Intelligence Assistant
+                <ConnectionPill status={status} failed={!!statusError} />
+              </h2>
               <p className="text-micro text-ink-3">
                 {status ? `Gemini · ${status.model} · answers from this platform's data tools` : statusError ? "Status unavailable" : "Checking connection…"}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {status?.voice?.available && (
+              <Button size="sm" variant="secondary" onClick={openSaathi}>
+                <Mic className="h-4 w-4" aria-hidden /> Talk with Saathi
+              </Button>
+            )}
             <KindBadge kind="ai_interpretation" />
             {messages.length > 0 && convId && (
               <Button size="sm" variant="ghost" onClick={() => remove(convId)} disabled={busy}>
@@ -302,20 +321,20 @@ export function AssistantWorkspace() {
           </div>
         </header>
 
-        <div ref={scrollRef} className="max-h-[70vh] min-h-[22rem] flex-1 overflow-y-auto p-4" onScroll={(e) => {
+        <div ref={scrollRef} className="max-h-[70vh] min-h-[22rem] flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:max-h-none lg:min-h-0" onScroll={(e) => {
           const el = e.currentTarget;
           followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }} aria-live="polite" aria-busy={busy}>
           {status && !configured && <SetupNotice />}
-          {statusError && <p className="rounded-control border border-danger/40 bg-danger-soft p-3 text-small text-danger">The assistant status could not be loaded. Reload the page to try again.</p>}
+          {statusError && <p className="rounded-panel border border-danger/40 bg-danger-soft p-4 text-small text-danger">The assistant status could not be loaded. Reload the page to try again.</p>}
           {messages.length === 0 && (status?.configured || !status) && <Suggestions disabled={!configured || busy} onPick={(q) => send({ text: q })} />}
-          <ol className="space-y-5">
+          <ol className="mx-auto max-w-3xl space-y-6">
             {messages.map((m) => (
               <li key={m.id}>
                 {m.role === "user" ? (
                   <UserBubble m={m} />
                 ) : (
-                  <AnswerPanel m={m} canRegenerate={!busy && m === lastAssistant && !!convId && m.status !== "streaming"} onRegenerate={() => send({ regenerate: true })} onRetry={() => send({ regenerate: true })} />
+                  <AnswerPanel m={m} canRegenerate={!busy && m === lastAssistant && !!convId && m.status !== "streaming"} canRetry={!busy && m === lastAssistant && m.status === "error"} onRegenerate={() => send({ regenerate: true })} onRetry={retry} />
                 )}
               </li>
             ))}
@@ -329,19 +348,19 @@ export function AssistantWorkspace() {
         </div>
 
         <form
-          className="border-t border-line p-3"
+          className="border-t border-line bg-surface p-3 sm:p-4"
           onSubmit={(e) => {
             e.preventDefault();
             void send({ text: draft });
           }}
         >
           {requestError && (
-            <p className="mb-2 rounded-control border border-danger/40 bg-danger-soft px-2.5 py-1.5 text-small text-danger" role="alert">
+            <p className="mx-auto mb-2 max-w-3xl rounded-control border border-danger/40 bg-danger-soft px-3 py-2 text-small text-danger" role="alert">
               {requestError}
             </p>
           )}
           {context && (
-            <div className="mb-2 flex items-center gap-2 rounded-control border border-line bg-surface-2 px-2.5 py-1.5 text-small">
+            <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-control border border-line bg-surface-2 px-3 py-2 text-small">
               <span className="font-medium text-ink-2">Asking about:</span>
               <span className="min-w-0 flex-1 truncate text-ink">{context.title}</span>
               <button type="button" onClick={() => setContext(null)} className="rounded p-0.5 text-ink-3 hover:text-ink" aria-label="Remove the attached context">
@@ -350,7 +369,7 @@ export function AssistantWorkspace() {
             </div>
           )}
           <label htmlFor="composer" className="sr-only">Your question</label>
-          <div className="flex items-end gap-2">
+          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-panel border border-line-strong bg-surface-2 p-2 transition-colors focus-within:border-accent focus-within:bg-surface focus-within:shadow-raised">
             <textarea
               id="composer"
               rows={2}
@@ -365,7 +384,7 @@ export function AssistantWorkspace() {
                 }
               }}
               placeholder={configured ? "Ask about climate data, a place, a chart or a method" : "The assistant is not connected yet"}
-              className="min-h-[2.75rem] min-w-0 flex-1 resize-y rounded-control border border-line-strong bg-surface-2 px-2.5 py-2 text-body placeholder:text-ink-3 disabled:cursor-not-allowed"
+              className="max-h-60 min-h-[2.75rem] min-w-0 flex-1 resize-y rounded-control bg-transparent px-2 py-2 text-body text-ink placeholder:text-ink-3 disabled:cursor-not-allowed"
               aria-describedby="composer-note"
             />
             {busy ? (
@@ -378,7 +397,7 @@ export function AssistantWorkspace() {
               </Button>
             )}
           </div>
-          <div id="composer-note" className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-micro text-ink-3">
+          <div id="composer-note" className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-2 px-1 text-micro text-ink-3">
             <span>Enter to send, Shift+Enter for a new line. Don&apos;t include personal or confidential information.</span>
             {status?.webResearch && (
               <label className="flex items-center gap-1.5">
@@ -393,21 +412,28 @@ export function AssistantWorkspace() {
   );
 }
 
+/** Connection state from the real status endpoint: never shown as connected unless the server says the key is set. */
+function ConnectionPill({ status, failed }: { status: AssistantStatus | null; failed: boolean }) {
+  const [label, dot] = failed ? ["Status unavailable", "bg-danger"] : !status ? ["Checking", "border border-ink-3"] : status.configured ? ["Connected", "bg-positive"] : ["Not connected", "bg-warning"];
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-micro font-medium text-ink-2">
+      <span className={cn("size-1.5 rounded-full", dot)} aria-hidden />
+      {label}
+    </span>
+  );
+}
+
 function AssistantMark() {
   return (
-    <span className="grid h-9 w-9 place-items-center rounded-full bg-kind-ai/15 text-kind-ai" aria-hidden>
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6">
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M3.8 9.5c3 1.6 5.4 1.6 8.2 0s5.2-1.6 8.2 0M3.8 14.5c3 1.6 5.4 1.6 8.2 0s5.2-1.6 8.2 0" />
-        <path d="M12 3.5v17" strokeDasharray="1.5 2" />
-      </svg>
+    <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-accent-soft ring-1 ring-line" aria-hidden>
+      <SaathiRobot variant="head" className="size-8" />
     </span>
   );
 }
 
 function SetupNotice() {
   return (
-    <div className="mb-4 rounded-panel border border-warning/50 bg-warning-soft p-4 text-small text-ink-2" role="status">
+    <div className="mx-auto mb-6 max-w-3xl rounded-panel border border-warning/50 bg-warning-soft p-4 text-small text-ink-2 sm:p-5" role="status">
       <p className="flex items-center gap-2 font-semibold text-ink">
         <AlertTriangle className="h-4 w-4" aria-hidden /> Gemini is not connected on this server
       </p>
@@ -423,13 +449,20 @@ function SetupNotice() {
 
 function Suggestions({ disabled, onPick }: { disabled: boolean; onPick: (q: string) => void }) {
   return (
-    <div className="mb-4">
-      <h3 className="text-body font-semibold text-ink">Try a question</h3>
-      <p className="mb-2 text-small text-ink-3">Each one makes Gemini call this platform&apos;s data tools. You can watch every tool run below the answer.</p>
+    <div className="mx-auto mb-6 max-w-3xl">
+      <div className="mb-6 flex flex-col items-center pt-4 text-center">
+        <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-accent-soft ring-1 ring-line" aria-hidden>
+          <SaathiRobot variant="head" className="size-14" />
+        </span>
+        <p className="mt-4 text-h2 font-semibold tracking-[-0.01em] text-ink">Ask about hazards, weather and air in Nepal</p>
+        <p className="mt-1 max-w-[52ch] text-small text-ink-2">Answers come only from Sachet&apos;s data tools, with the sources cited under each answer.</p>
+      </div>
+      <h3 className="text-small font-semibold text-ink">Try a question</h3>
+      <p className="mb-3 text-small text-ink-3">Each one makes Gemini call this platform&apos;s data tools. You can watch every tool run below the answer.</p>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {SUGGESTIONS.map((s) => (
           <li key={s.q}>
-            <button type="button" disabled={disabled} onClick={() => onPick(s.q)} className="h-full w-full rounded-control border border-line bg-surface-2 px-3 py-2 text-left hover:border-accent disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="button" disabled={disabled} onClick={() => onPick(s.q)} className="h-full w-full rounded-control border border-line bg-surface px-4 py-3 text-left shadow-card transition-colors hover:border-accent hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-60">
               <span className="block text-small text-ink">{s.q}</span>
               <span className="block text-micro text-ink-3">{s.why}</span>
             </button>
@@ -442,62 +475,23 @@ function Suggestions({ disabled, onPick }: { disabled: boolean; onPick: (q: stri
 
 function UserBubble({ m }: { m: ChatMessage }) {
   return (
-    <div className="ml-auto max-w-[85%] rounded-panel bg-accent-soft px-3.5 py-2.5">
-      {m.context && <p className="mb-1 text-micro font-medium text-ink-3">About: {m.context.title}</p>}
-      <p className="whitespace-pre-wrap text-body text-ink">{m.text}</p>
-      <p className="mt-1 text-right text-micro text-ink-3">
+    <div className="message-enter ml-auto max-w-[85%] rounded-panel rounded-br-[4px] bg-accent px-4 py-3 text-on-accent shadow-card">
+      {m.context && <p className="mb-1 text-micro font-medium">About: {m.context.title}</p>}
+      <p className="whitespace-pre-wrap text-body">{m.text}</p>
+      <p className="mt-1 text-right text-micro">
         <time dateTime={m.createdAt}>{timeFmt.format(new Date(m.createdAt))}</time>
       </p>
     </div>
   );
 }
 
-function ToolLine({ t }: { t: ToolActivity }) {
-  return (
-    <li className="flex items-start gap-2 text-small">
-      {t.status === "running" ? (
-        <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-ink-3" aria-hidden />
-      ) : t.status === "done" ? (
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" aria-hidden />
-      ) : (
-        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
-      )}
-      <span className="min-w-0">
-        <span className="text-ink">{t.activity}</span>
-        <span className="sr-only">{t.status === "running" ? " (running)" : t.status === "done" ? " (done)" : " (failed)"}</span>
-        <span className="ml-1.5 font-mono text-micro text-ink-3">{t.name}</span>
-        {t.summary && <span className="block text-micro text-ink-3">{t.status === "error" ? "Failed: " : ""}{t.summary}{t.ms !== undefined ? ` · ${(t.ms / 1000).toFixed(1)} s` : ""}</span>}
-      </span>
-    </li>
-  );
+class RequestFailure extends Error {
+  constructor(message: string, public retryable: boolean) {
+    super(message);
+  }
 }
 
-function SourceList({ sources }: { sources: SourceRef[] }) {
-  if (!sources.length) return null;
-  return (
-    <div className="mt-3 border-t border-line pt-2.5">
-      <h4 className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-ink-3">Data used ({sources.length})</h4>
-      <ol className="space-y-1.5">
-        {sources.map((s, i) => (
-          <li key={`${s.sourceId}-${s.dataset}-${i}`} className="text-small">
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-strong">
-              {s.name}
-              <ExternalLink className="h-3 w-3" aria-hidden />
-            </a>
-            {s.dataset && <span className="ml-1.5 font-mono text-micro text-ink-3">{s.dataset}</span>}
-            <span className="block text-micro text-ink-3">
-              {[s.kind && `Kind: ${s.kind}`, s.period?.from && `Period: ${s.period.from.slice(0, 10)}${s.period.to && s.period.to !== s.period.from ? ` to ${s.period.to.slice(0, 10)}` : ""}`, s.coverage && `Coverage: ${s.coverage}`, s.retrievedAt && `Retrieved ${dateFmt.format(new Date(s.retrievedAt))}`, s.licence]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessage; canRegenerate: boolean; onRegenerate: () => void; onRetry: () => void }) {
+function AnswerPanel({ m, canRegenerate, canRetry, onRegenerate, onRetry }: { m: ChatMessage; canRegenerate: boolean; canRetry: boolean; onRegenerate: () => void; onRetry: () => void }) {
   const [copied, setCopied] = useState(false);
   const streaming = m.status === "streaming";
   const copy = async () => {
@@ -507,8 +501,8 @@ function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessa
     setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <article className="max-w-full rounded-panel border border-line bg-surface p-3.5" aria-label="Assistant answer">
-      <div className="mb-2 flex items-center gap-2">
+    <article className="message-enter max-w-full rounded-panel rounded-tl-[4px] border border-line bg-surface p-4 shadow-card sm:p-5" aria-label="Assistant answer">
+      <div className="mb-3 flex items-center gap-2.5">
         <AssistantMark />
         <span className="text-small font-semibold text-ink">Assistant</span>
         <span className="text-micro text-ink-3">
@@ -516,8 +510,8 @@ function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessa
         </span>
       </div>
       {(m.tools?.length ?? 0) > 0 && (
-        <div className="mb-3 rounded-control border border-line bg-surface-2 px-3 py-2">
-          <h4 className="mb-1 text-micro font-semibold uppercase tracking-wide text-ink-3">Data tools</h4>
+        <div className="mb-4 rounded-control border border-line bg-surface-2 px-3 py-2.5">
+          <h4 className="mb-1.5 text-micro font-semibold text-ink-2">Data tools used</h4>
           <ul className="space-y-1">{m.tools!.map((t) => <ToolLine key={t.id} t={t} />)}</ul>
         </div>
       )}
@@ -534,7 +528,7 @@ function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessa
       {m.error && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-control border border-danger/40 bg-danger-soft px-2.5 py-1.5 text-small text-danger" role="alert">
           <AlertTriangle className="h-4 w-4" aria-hidden /> {m.error.message}
-          {m.error.retryable && canRegenerate && (
+          {m.error.retryable && (canRegenerate || canRetry) && (
             <Button size="sm" variant="secondary" onClick={onRetry}>
               <RotateCcw className="h-4 w-4" aria-hidden /> Retry
             </Button>
@@ -548,8 +542,8 @@ function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessa
       )}
       <SourceList sources={m.sources ?? []} />
       {(m.webSources?.length ?? 0) > 0 && (
-        <div className="mt-3 border-t border-line pt-2.5">
-          <h4 className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-ink-3">From the web (Google Search, not platform data)</h4>
+        <div className="mt-4 border-t border-line pt-3">
+          <h4 className="mb-1.5 text-micro font-semibold text-ink-2">From the web (Google Search, not platform data)</h4>
           <ul className="space-y-1">
             {m.webSources!.map((w) => (
               <li key={w.url} className="text-small">
@@ -561,7 +555,7 @@ function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessa
       )}
       {m.webSuggestionsHtml && <iframe title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={m.webSuggestionsHtml} className="mt-2 h-20 w-full rounded-control border border-line" />}
       {!streaming && m.text && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
           <Button size="sm" variant="ghost" onClick={copy}>
             {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />} {copied ? "Copied" : "Copy"}
           </Button>
@@ -580,8 +574,8 @@ function AnswerPanel({ m, canRegenerate, onRegenerate, onRetry }: { m: ChatMessa
 function AssistantFacts({ status }: { status: AssistantStatus | null }) {
   if (!status) return null;
   return (
-    <section className="rounded-panel border border-line bg-surface p-3 text-small" aria-labelledby="facts-title">
-      <h2 id="facts-title" className="mb-2 text-h3 font-semibold">How it works</h2>
+    <section className="rounded-panel border border-line bg-surface p-4 text-small shadow-card" aria-labelledby="facts-title">
+      <h2 id="facts-title" className="mb-3 text-h3 font-semibold">How it works</h2>
       <dl className="space-y-1.5 text-ink-2">
         <div><dt className="inline font-medium text-ink">Model: </dt><dd className="inline font-mono text-micro">{status.model}</dd>{status.fallbackModel && <dd className="text-micro text-ink-3">Fallback: {status.fallbackModel}</dd>}</div>
         <div><dt className="inline font-medium text-ink">API key on the server: </dt><dd className="inline">{status.configured ? "set" : "not set"}</dd></div>

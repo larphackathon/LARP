@@ -58,9 +58,9 @@ export function MapLegend() {
           </li>
           <li className="flex items-center gap-2">
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="shrink-0">
-              <path d="M2 14 L16 4" stroke="#7a2e8f" strokeWidth="2.5" strokeDasharray="3 2" />
+              <path d="M2 14 L16 4" className="stroke-accent" strokeWidth="3" strokeLinecap="round" />
             </svg>
-            <span className="text-ink-2">Dashed purple line: a manual route you drew (straight lines, not roads)</span>
+            <span className="text-ink-2">Solid line with A and B markers: a manual route you drew (straight lines, not roads)</span>
           </li>
         </ul>
       </section>

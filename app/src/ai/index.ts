@@ -22,6 +22,21 @@ export function setProviderForTests(p: AIProvider | null) {
   override = p;
 }
 
+/** Mints a single-use Gemini Live token. Replaceable in tests so no live call is made. */
+export type LiveTokenMinter = (apiKey: string, apiVersion: string, config: Record<string, unknown>) => Promise<{ name?: string }>;
+let minter: LiveTokenMinter | null = null;
+export function setLiveTokenMinterForTests(m: LiveTokenMinter | null) {
+  minter = m;
+}
+export function liveTokenMinter(): LiveTokenMinter {
+  if (minter) return minter;
+  return async (apiKey, apiVersion, config) => {
+    const { GoogleGenAI } = await import("@google/genai");
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion } });
+    return ai.authTokens.create({ config: { ...config, httpOptions: { apiVersion } } as never });
+  };
+}
+
 let store: ConversationStore | null = null;
 export function conversations(): ConversationStore {
   if (!store) {

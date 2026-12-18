@@ -9,7 +9,11 @@ import { MAP_RECORD_TYPES, type MapRecordType } from "@/core/sachet-map";
 import { RISK_LEVEL_META, type RiskLevel } from "@/core/sachet";
 import { pointInGeometry, type BBox, type Geometry } from "@/services/geo/geometry";
 import type { LonLat } from "@/services/geo/spatial";
+import { loadMapLibre } from "@/lib/maplibre";
+import { NEPAL_BOUNDS } from "./map-requests";
 import { iconName, markerImage, patternImage, patternName, RISK_FILL } from "@/modules/sachet/map-symbols";
+
+export { NEPAL_BOUNDS };
 
 export interface AreaCollection {
   type: "FeatureCollection";
@@ -43,8 +47,7 @@ export interface MapCanvasProps {
 }
 
 const STYLE = { light: "https://tiles.openfreemap.org/styles/positron", dark: "https://tiles.openfreemap.org/styles/dark" };
-export const NEPAL_BOUNDS: BBox = [80.05, 26.34, 88.21, 30.45];
-const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+const isDark = () => document.documentElement.getAttribute("data-scheme") === "dark";
 const fallbackStyle = (dark: boolean): StyleSpecification => ({
   version: 8,
   sources: {},
@@ -103,7 +106,12 @@ const routeData = (route: LonLat[]) => ({
   type: "FeatureCollection" as const,
   features: [
     ...(route.length > 1 ? [{ type: "Feature" as const, properties: { kind: "line" }, geometry: { type: "LineString" as const, coordinates: route } }] : []),
-    ...route.map((c, i) => ({ type: "Feature" as const, properties: { kind: "vertex", n: i + 1 }, geometry: { type: "Point" as const, coordinates: c } })),
+    // A at the start, B at the end, numbers between, so a drawn route always shows where it begins and ends
+    ...route.map((c, i) => ({
+      type: "Feature" as const,
+      properties: { kind: "vertex", n: i + 1, label: route.length > 1 && i === route.length - 1 ? "B" : i === 0 ? "A" : String(i + 1), end: i === 0 || i === route.length - 1 ? 1 : 0 },
+      geometry: { type: "Point" as const, coordinates: c },
+    })),
   ],
 });
 
@@ -111,6 +119,26 @@ const pointData = (p: { lat: number; lon: number } | null) => ({
   type: "FeatureCollection" as const,
   features: p ? [{ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } }] : [],
 });
+
+/**
+ * Standard User Timing marks for the map's load stages (read by the performance check in
+ * docs/sachet/MAP_PERFORMANCE_OPTIMIZATION.md). Local to the browser: nothing is sent anywhere.
+ */
+function mark(name: string) {
+  try {
+    if (performance.getEntriesByName(`sachet-map:${name}`).length < 20) performance.mark(`sachet-map:${name}`);
+  } catch {
+    /* User Timing unavailable */
+  }
+}
+
+/** Sources whose new data should be marked as drawn at the map's next idle. */
+const drawnPending = new WeakMap<MlMap, Set<string>>();
+function markWhenDrawn(map: MlMap, what: string) {
+  let set = drawnPending.get(map);
+  if (!set) drawnPending.set(map, (set = new Set()));
+  set.add(what);
+}
 
 function setData(map: MlMap, id: string, data: unknown) {
   (map.getSource(id) as GeoJSONSource | undefined)?.setData(data as never);
@@ -178,10 +206,20 @@ function ensureLayers(map: MlMap, p: MapCanvasProps) {
     filter: ["!", ["has", "point_count"]],
     layout: { "icon-image": ["concat", "sachet-", ["get", "recordType"], ["case", ["get", "isDemo"], "-demo", ""]], "icon-allow-overlap": true },
   });
-  map.addLayer({ id: "sachet-route-line", type: "line", source: "sachet-route", filter: ["==", ["get", "kind"], "line"], layout: { "line-cap": "round" }, paint: { "line-color": "#7a2e8f", "line-width": 3.5, "line-dasharray": [2, 1.2] } });
-  map.addLayer({ id: "sachet-route-vertices", type: "circle", source: "sachet-route", filter: ["==", ["get", "kind"], "vertex"], paint: { "circle-radius": 5, "circle-color": "#ffffff", "circle-stroke-color": "#7a2e8f", "circle-stroke-width": 2.5 } });
-  map.addLayer({ id: "sachet-place-point", type: "circle", source: "sachet-place", paint: { "circle-radius": 8, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": dark ? "#ffffff" : "#0b2a36", "circle-stroke-width": 3 } });
+  const routeColor = dark ? "#7CBCD4" : "#1D5C75";
+  const halo = dark ? "#0F1A20" : "#FFFFFF";
+  map.addLayer({ id: "sachet-route-casing", type: "line", source: "sachet-route", filter: ["==", ["get", "kind"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": halo, "line-width": 8, "line-opacity": 0.85 } });
+  map.addLayer({ id: "sachet-route-line", type: "line", source: "sachet-route", filter: ["==", ["get", "kind"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": routeColor, "line-width": 4.5 } });
+  map.addLayer({ id: "sachet-route-vertices", type: "circle", source: "sachet-route", filter: ["==", ["get", "kind"], "vertex"], paint: { "circle-radius": ["case", ["==", ["get", "end"], 1], 12, 8], "circle-color": ["case", ["==", ["get", "end"], 1], routeColor, halo], "circle-stroke-color": ["case", ["==", ["get", "end"], 1], halo, routeColor], "circle-stroke-width": 3 } });
+  if (glyphs) map.addLayer({ id: "sachet-route-labels", type: "symbol", source: "sachet-route", filter: ["all", ["==", ["get", "kind"], "vertex"], ["==", ["get", "end"], 1]], layout: { "text-field": ["get", "label"], "text-size": 13, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": halo } });
+  // Place pin: a filled dot with a halo, so a searched or clicked place is easy to see on any basemap
+  map.addLayer({ id: "sachet-place-halo", type: "circle", source: "sachet-place", paint: { "circle-radius": 16, "circle-color": routeColor, "circle-opacity": 0.22 } });
+  map.addLayer({ id: "sachet-place-point", type: "circle", source: "sachet-place", paint: { "circle-radius": 8, "circle-color": routeColor, "circle-stroke-color": halo, "circle-stroke-width": 3 } });
   applyVisibility(map, p.layers);
+  mark("layers");
+  if (p.districts) markWhenDrawn(map, "areas");
+  if (p.incidents) markWhenDrawn(map, "incidents");
+  if (p.evidence) markWhenDrawn(map, "evidence");
 }
 
 function applyVisibility(map: MlMap, l: MapLayersOn) {
@@ -217,13 +255,13 @@ export function MapCanvas(props: MapCanvasProps) {
     (async () => {
       let ml: typeof import("maplibre-gl");
       try {
-        ml = await import("maplibre-gl");
+        ml = await loadMapLibre();
       } catch {
         fail("The map library could not load. The lists and checks beside the map still work.");
         return;
       }
+      mark("lib");
       if (cancelled || !el.current) return;
-      ml.setWorkerUrl(`${location.origin}/vendor/maplibre-gl-worker.mjs?v=${ml.getVersion()}`);
       let map: MlMap;
       try {
         map = new ml.Map({ container: el.current, style: isDark() ? STYLE.dark : STYLE.light, bounds: NEPAL_BOUNDS, fitBoundsOptions: { padding: 16 }, maxZoom: 14, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
@@ -232,6 +270,13 @@ export function MapCanvas(props: MapCanvasProps) {
         return;
       }
       mapRef.current = map;
+      mark("created");
+      map.on("idle", () => {
+        const set = drawnPending.get(map);
+        if (!set?.size) return;
+        for (const w of set) mark(`${w}-drawn`);
+        set.clear();
+      });
       map.touchZoomRotate.disableRotation();
       map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-left");
@@ -251,6 +296,7 @@ export function MapCanvas(props: MapCanvasProps) {
       });
       let fitted = false;
       map.on("style.load", () => {
+        mark(fallback ? "style-fallback" : "style");
         if (!fallback) propsRef.current.onBasemap("vector");
         if (!fitted) {
           fitted = true;
@@ -310,18 +356,33 @@ export function MapCanvas(props: MapCanvasProps) {
     const { areas, labels } = districtData(districts, risk);
     setData(map, "sachet-areas", areas);
     setData(map, "sachet-area-labels", labels);
+    if (districts) markWhenDrawn(map, "areas");
   }, [districts, risk]);
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getSource("sachet-incidents")) setData(map, "sachet-incidents", incidents ?? EMPTY);
+    if (!map?.getSource("sachet-incidents")) return;
+    setData(map, "sachet-incidents", incidents ?? EMPTY);
+    if (incidents) markWhenDrawn(map, "incidents");
   }, [incidents]);
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getSource("sachet-evidence")) setData(map, "sachet-evidence", evidence ?? EMPTY);
+    if (!map?.getSource("sachet-evidence")) return;
+    setData(map, "sachet-evidence", evidence ?? EMPTY);
+    if (evidence) markWhenDrawn(map, "evidence");
   }, [evidence]);
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getSource("sachet-route")) setData(map, "sachet-route", routeData(route));
+    if (!map?.getSource("sachet-route")) return;
+    setData(map, "sachet-route", routeData(route));
+    // Bring the whole route into view, but only when part of it is off screen (no jumping while drawing)
+    if (route.length > 1) {
+      const view = map.getBounds();
+      if (route.some(([lon, lat]) => !view.contains([lon, lat]))) {
+        const lons = route.map((c) => c[0]);
+        const lats = route.map((c) => c[1]);
+        map.fitBounds([Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], { padding: 60, maxZoom: 12, duration: 500 });
+      }
+    }
   }, [route]);
   useEffect(() => {
     const map = mapRef.current;

@@ -52,7 +52,7 @@ export function IndicatorExplorer() {
   const usedSources = SOURCES.filter((s) => INDICATORS.some((i) => i.sources.includes(s.id)));
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <Panel id="filters" title="Filters" className="self-start lg:sticky lg:top-20" bodyClassName="space-y-4">
         <SearchInput id="explorer-search" label="Search indicators" placeholder="Name, code or topic" value={q} onValueChange={updateQ} />
         <FilterChips

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { loadMapLibre } from "@/lib/maplibre";
 import type { Map as MlMap, MapMouseEvent, GeoJSONSource, StyleSpecification, ExpressionSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { LegendSpec } from "@/config/map-layers";
@@ -53,7 +54,7 @@ export function rampExpression(legend: LegendSpec): ExpressionSpecification | st
 }
 
 const OURS = "cip-";
-const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+const isDark = () => document.documentElement.getAttribute("data-scheme") === "dark";
 
 /** First symbol layer of the basemap, so imagery and fills go under the labels. */
 function firstSymbolId(map: MlMap): string | undefined {
@@ -193,14 +194,12 @@ export function MapView(props: MapViewProps) {
     (async () => {
       let ml: typeof import("maplibre-gl");
       try {
-        ml = await import("maplibre-gl");
+        ml = await loadMapLibre();
       } catch {
         setFailed("The map library could not load. Check the connection and reload the page.");
         return;
       }
       if (cancelled || !el.current) return;
-      // Worker script copied to public/vendor by scripts/copy-maplibre-worker.mjs (bundlers do not emit it)
-      ml.setWorkerUrl(`${location.origin}/vendor/maplibre-gl-worker.mjs?v=${ml.getVersion()}`);
       let usingFallback = false;
       propsRef.current.onBasemap("loading");
       let map: MlMap;
@@ -253,7 +252,7 @@ export function MapView(props: MapViewProps) {
         if (!usingFallback) map.setStyle(isDark() ? STYLE.dark : STYLE.light);
         else map.setStyle(fallbackStyle(isDark()));
       });
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme"] });
 
       map.on("click", (e: MapMouseEvent) => {
         const hs = map.getLayer(`${OURS}hs-ring`) ? map.queryRenderedFeatures(e.point, { layers: [`${OURS}hs-ring`] }) : [];
@@ -320,7 +319,7 @@ export function MapView(props: MapViewProps) {
     const map = mapRef.current;
     if (!map || !ready) return;
     (async () => {
-      const ml = await import("maplibre-gl");
+      const ml = await loadMapLibre();
       markerRef.current?.remove();
       markerRef.current = null;
       if (props.selection) {

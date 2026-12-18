@@ -226,8 +226,9 @@ export const openMeteoGeocoding = defineAdapter({
   },
 });
 
-export function geocodeUrl(name: string, count = 5) {
-  return `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=${count}&language=en&format=json`;
+export function geocodeUrl(name: string, count = 5, countryCode?: string) {
+  const country = countryCode ? `&countryCode=${encodeURIComponent(countryCode)}` : "";
+  return `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=${count}&language=en&format=json${country}`;
 }
 
 export function parseGeocoding(text: string): Place[] {
@@ -245,7 +246,7 @@ export function parseGeocoding(text: string): Place[] {
   }));
 }
 
-export async function geocode(name: string): Promise<Place[]> {
-  const { text } = await openMeteoGeocoding.client.getText(geocodeUrl(name));
+export async function geocode(name: string, countryCode?: string): Promise<Place[]> {
+  const { text } = await openMeteoGeocoding.client.getText(geocodeUrl(name, countryCode ? 8 : 5, countryCode));
   return parseGeocoding(text);
 }

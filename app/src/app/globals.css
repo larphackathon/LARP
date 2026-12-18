@@ -8,18 +8,18 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #eef2f0; /* Mist: workspace background, cool grey-green */
-  --surface: #ffffff; /* Panels */
-  --surface-2: #f5f8f7; /* Insets, table headers, inputs */
-  --line: #d5dedb; /* Hairline borders */
-  --line-strong: #b4c2be;
-  --ink: #12222b; /* Primary text */
-  --ink-2: #41525a; /* Secondary text */
-  --ink-3: #5d6d74; /* Muted text, still AA on surface */
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --surface-2: #f2f2f0;
+  --line: #e5e5e1;
+  --line-strong: #c8c8c3;
+  --ink: #16181b;
+  --ink-2: #42464c;
+  --ink-3: #5d6269;
 
-  --accent: #1d5c75; /* Fjord: interactive elements, active nav, focus */
+  --accent: #1d5c75;
   --accent-strong: #164a5f;
-  --accent-soft: #e2eef2;
+  --accent-soft: #e3eef3;
   --on-accent: #ffffff;
 
   --positive: #2b7a68;
@@ -43,7 +43,7 @@
   --data-band: rgba(200, 90, 30, 0.14);
   --series-observed: #1f6fc4;
   --series-forecast: #c85a1e;
-  --data-grid: #e3e9e7;
+  --data-grid: #ececea;
   /* Categorical series for compared entities (countries, places, years), fixed order, never cycled.
      Validated with the dataviz palette validator (adjacent CVD ΔE ≥ 10.5). Slot 4 is below 3:1 on
      white, so every chart using it carries direct labels or a table view. */
@@ -55,9 +55,9 @@
   /* Diverging pair for values above and below a baseline, with a neutral midpoint. */
   --div-cold: #2f6db0;
   --div-warm: #c4532a;
-  --div-mid: #e9eeed;
+  --div-mid: #eeeeec;
 
-  --shadow-overlay: 0 12px 32px -8px rgba(18, 34, 43, 0.28), 0 2px 6px rgba(18, 34, 43, 0.12);
+  --shadow-overlay: 0 16px 40px -12px rgba(22, 24, 27, 0.28), 0 2px 6px rgba(22, 24, 27, 0.1);
   --sample-stripe: rgba(147, 96, 15, 0.07);
 
   /* Sachet risk scale (design addendum, app/docs/design-system.md §7). Glyph and label always go with the colour */
@@ -66,22 +66,43 @@
   --risk-moderate: #8a6a00;
   --risk-high: #b5521b;
   --risk-critical: #a3201b;
+  --shadow-card: 0 1px 2px rgba(22, 24, 27, 0.05), 0 4px 12px -4px rgba(22, 24, 27, 0.08);
+  --shadow-raised: 0 2px 4px rgba(22, 24, 27, 0.06), 0 12px 24px -8px rgba(22, 24, 27, 0.14);
+
+  /* Navigation rail: a deep Fjord night beside the light canvas */
+  --rail: #0f2530;
+  --rail-ink: #e6eef1;
+  --rail-ink-2: #b2c4cb;
+  --rail-ink-3: #8aa0a9;
+  --rail-line: rgba(255, 255, 255, 0.08);
+  --rail-hover: rgba(255, 255, 255, 0.06);
+  --rail-active: rgba(124, 188, 212, 0.16);
+  --rail-accent: #7cbcd4;
+
+  /* Glass and ambient light. Glass is used only where something can pass beneath it. */
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-edge: rgba(22, 24, 27, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --ambient-1: rgba(29, 92, 117, 0.1);
+  --ambient-2: rgba(124, 188, 212, 0.14);
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="midnight"] {
   color-scheme: dark;
-  --bg: #0f1a20;
-  --surface: #15232b;
-  --surface-2: #1b2b34;
-  --line: #2a3c45;
-  --line-strong: #3d535d;
-  --ink: #e5edeb;
-  --ink-2: #b2c0bf;
-  --ink-3: #93a3a4;
+  --bg: #121212;
+  --surface: #1b1c1e;
+  --surface-2: #232427;
+  --line: #2e3034;
+  --line-strong: #45484d;
+  --ink: #e6e6e6;
+  --ink-2: #bdbdbd;
+  --ink-3: #9e9e9e;
 
   --accent: #7cbcd4;
-  --accent-strong: #a4d2e3;
-  --accent-soft: #1d3542;
+  --accent-strong: #a6d3e4;
+  --accent-soft: #1d313b;
   --on-accent: #0f1a20;
 
   --positive: #6cc2ad;
@@ -103,7 +124,7 @@
   --data-band: rgba(231, 102, 36, 0.18);
   --series-observed: #338ced;
   --series-forecast: #e76624;
-  --data-grid: #24363f;
+  --data-grid: #26282b;
   --cat-1: #338ced;
   --cat-2: #e76624;
   --cat-3: #00a888;
@@ -111,9 +132,9 @@
   --cat-5: #e24d8b;
   --div-cold: #78a9e0;
   --div-warm: #ee8a5f;
-  --div-mid: #24353d;
+  --div-mid: #2a2c2f;
 
-  --shadow-overlay: 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-overlay: 0 16px 40px -12px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.5);
   --sample-stripe: rgba(227, 176, 94, 0.06);
 
   --risk-insufficient: #8a989d;
@@ -121,6 +142,119 @@
   --risk-moderate: #d9b23f;
   --risk-high: #ee8a5f;
   --risk-critical: #f08b82;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.5), 0 12px 24px -8px rgba(0, 0, 0, 0.6);
+
+  --rail: #0b0b0c;
+  --rail-ink: #e6e6e6;
+  --rail-ink-2: #b4b4b4;
+  --rail-ink-3: #8f8f8f;
+  --rail-line: rgba(255, 255, 255, 0.07);
+  --rail-hover: rgba(255, 255, 255, 0.05);
+  --rail-active: rgba(124, 188, 212, 0.14);
+  --rail-accent: #7cbcd4;
+
+  --glass: rgba(27, 28, 30, 0.66);
+  --glass-strong: rgba(27, 28, 30, 0.84);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --ambient-1: rgba(124, 188, 212, 0.08);
+  --ambient-2: rgba(124, 188, 212, 0.04);
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Additional themes. Each block overrides only what differs from its base (light or dark above);
+   every other token is inherited, so a component never needs to know which theme is active.
+   test/themes.test.ts checks the contrast of every text and surface pair in every theme.
+   --------------------------------------------------------------------------------------------- */
+
+/* Midnight: deeper and bluer than Premium Dark. Same data and risk colours. */
+[data-theme="midnight"] {
+  --bg: #061a33;
+  --surface: #0b2340;
+  --surface-2: #112c4d;
+  --line: #1e3b5f;
+  --line-strong: #2f5077;
+  --ink: #e8f0fa;
+  --ink-2: #b6c7dc;
+  --ink-3: #97abc4;
+
+  --accent: #67c6e8;
+  --accent-strong: #a3ddf2;
+  --accent-soft: #0f3049;
+  --on-accent: #04121f;
+
+  --warning-soft: #2e2615;
+  --danger-soft: #35191d;
+
+  --kind-observed: #67c6e8;
+  --data-grid: #16314f;
+  --div-mid: #173252;
+  --shadow-overlay: 0 14px 36px -8px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 2px rgba(0, 6, 16, 0.6), inset 0 1px 0 rgba(160, 210, 255, 0.04);
+  --shadow-raised: 0 2px 4px rgba(0, 6, 16, 0.6), 0 12px 24px -8px rgba(0, 6, 16, 0.7);
+
+  --rail: #03101f;
+  --rail-ink: #e8f0fa;
+  --rail-ink-2: #adc0d8;
+  --rail-ink-3: #8da2be;
+  --rail-active: rgba(103, 198, 232, 0.15);
+  --rail-accent: #67c6e8;
+
+  --glass: rgba(11, 35, 64, 0.62);
+  --glass-strong: rgba(11, 35, 64, 0.84);
+  --glass-edge: rgba(160, 210, 255, 0.1);
+  --glass-highlight: rgba(160, 210, 255, 0.06);
+  --ambient-1: rgba(103, 198, 232, 0.1);
+  --ambient-2: rgba(70, 110, 220, 0.08);
+}
+
+/* Nature: soft sage and cream surfaces with Terrace green from the brand palette. */
+[data-theme="nature"] {
+  color-scheme: light;
+  --bg: #eef2e6;
+  --surface: #fbfcf7;
+  --surface-2: #f2f5eb;
+  --line: #d8dfcc;
+  --line-strong: #b4c1a5;
+  --ink: #1c2a20;
+  --ink-2: #3e5143;
+  --ink-3: #55685a;
+
+  --accent: #3e6b47;
+  --accent-strong: #2f5537;
+  --accent-soft: #e0ebd9;
+  --on-accent: #ffffff;
+
+  --positive: #2b7a4a;
+  --warning: #8a5a0b;
+  --warning-soft: #f7efd9;
+
+  /* Observed stays blue so it never reads as the green of modelled values */
+  --kind-observed: #1d5c75;
+  --data-grid: #e1e7d6;
+  --div-mid: #e5eadb;
+  --risk-insufficient: #5f6c63;
+  --shadow-overlay: 0 12px 32px -8px rgba(21, 37, 27, 0.28), 0 2px 6px rgba(21, 37, 27, 0.12);
+  --shadow-card: 0 1px 2px rgba(28, 42, 32, 0.05), 0 4px 12px -4px rgba(28, 42, 32, 0.08);
+  --shadow-raised: 0 2px 4px rgba(28, 42, 32, 0.06), 0 12px 24px -8px rgba(28, 42, 32, 0.14);
+
+  /* Rail: deep forest beside the sage canvas */
+  --rail: #17271d;
+  --rail-ink: #eef3ea;
+  --rail-ink-2: #bccbba;
+  --rail-ink-3: #9aae9c;
+  --rail-line: rgba(255, 255, 255, 0.08);
+  --rail-hover: rgba(255, 255, 255, 0.06);
+  --rail-active: rgba(169, 201, 164, 0.18);
+  --rail-accent: #a9c9a4;
+
+  --glass: rgba(251, 252, 247, 0.7);
+  --glass-strong: rgba(251, 252, 247, 0.86);
+  --glass-edge: rgba(28, 42, 32, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --ambient-1: rgba(62, 107, 71, 0.1);
+  --ambient-2: rgba(169, 201, 164, 0.22);
 }
 
 @theme inline {
@@ -136,6 +270,14 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-ink-2: var(--rail-ink-2);
+  --color-rail-ink-3: var(--rail-ink-3);
+  --color-rail-line: var(--rail-line);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-active: var(--rail-active);
+  --color-rail-accent: var(--rail-accent);
   --color-positive: var(--positive);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
@@ -153,31 +295,33 @@
   --color-risk-high: var(--risk-high);
   --color-risk-critical: var(--risk-critical);
 
-  --font-sans: var(--font-instrument), ui-sans-serif, "Segoe UI", sans-serif;
+  --font-sans: var(--font-instrument), var(--font-devanagari), ui-sans-serif, "Segoe UI", sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  /* Type scale: deliberately compact; this is a workspace, not a landing page */
+  /* Type scale: body 16 px on a 24 px line; every line height is a multiple of 4 px, spacing uses 8 px steps */
   --text-micro: 0.75rem;
   --text-micro--line-height: 1rem;
-  --text-small: 0.8125rem;
+  --text-small: 0.875rem;
   --text-small--line-height: 1.25rem;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.375rem;
-  --text-h3: 0.9375rem;
-  --text-h3--line-height: 1.25rem;
-  --text-h2: 1.125rem;
-  --text-h2--line-height: 1.5rem;
-  --text-h1: 1.625rem;
-  --text-h1--line-height: 2rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-h3: 1rem;
+  --text-h3--line-height: 1.5rem;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 2.25rem;
   --text-value: 1.75rem;
-  --text-value--line-height: 2rem;
+  --text-value--line-height: 2.25rem;
 
   /* Radii: panels, controls and badges differ on purpose */
-  --radius-panel: 6px;
-  --radius-control: 4px;
-  --radius-badge: 3px;
+  --radius-panel: 16px;
+  --radius-control: 10px;
+  --radius-badge: 6px;
 
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-card: var(--shadow-card);
+  --shadow-raised: var(--shadow-raised);
 
   /* Breakpoints: phone < 640, tablet 640-1023, desktop >= 1024, wide >= 1440 */
   --breakpoint-wide: 90rem;
@@ -189,6 +333,14 @@
     color: var(--ink);
   }
   body {
+    background:
+      radial-gradient(60rem 40rem at 85% -10%, var(--ambient-2), transparent 70%),
+      radial-gradient(50rem 36rem at 10% 110%, var(--ambient-1), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+  body {
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
@@ -197,10 +349,29 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
   }
   ::selection {
     background: var(--accent-soft);
+  }
+  /* Tables: header tint and weight, hairline row dividers, a quiet row hover */
+  thead th {
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  tbody tr {
+    border-color: var(--line);
+  }
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  }
+  * {
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
   }
 }
 
@@ -216,6 +387,35 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Theme change: colours ease over a quarter second (added by the theme menu, removed after). */
+.theme-fade,
+.theme-fade * {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    fill 0.25s ease,
+    stroke 0.25s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-fade,
+  .theme-fade * {
+    transition: none !important;
+  }
+}
+
+/* Brand lockups: the colour version on light themes, the on-dark version on dark themes. The files are
+   the originals from the brand kit and are never recoloured. */
+.logo-on-dark {
+  display: none;
+}
+[data-scheme="dark"] .logo-on-light {
+  display: none;
+}
+[data-scheme="dark"] .logo-on-dark {
+  display: inline-block;
 }
 
 @keyframes shimmer {
@@ -236,4 +436,244 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Saathi, the assistant robot (components/assistant/saathi-robot.tsx). Parts of the original
+   drawing move; the drawing itself is never distorted. All motion stops with reduced motion. */
+.saathi .saathi-eye,
+.saathi .saathi-mouth,
+.saathi .saathi-arm,
+.saathi .saathi-body,
+.saathi .saathi-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.saathi .saathi-eye {
+  animation: saathi-blink 4.2s infinite;
+}
+.saathi--idle .saathi-body {
+  animation: saathi-bob 4s ease-in-out infinite;
+}
+.saathi--listening .saathi-light {
+  animation: saathi-pulse 1.1s ease-in-out infinite;
+}
+.saathi--listening .saathi-eye {
+  animation: saathi-blink 4.2s infinite;
+  fill: #a4d2e3;
+}
+.saathi--thinking .saathi-dot {
+  animation: saathi-think 1.2s ease-in-out infinite;
+}
+.saathi--thinking .saathi-dot:nth-of-type(2) {
+  animation-delay: 0.2s;
+}
+.saathi--thinking .saathi-dot:nth-of-type(3) {
+  animation-delay: 0.4s;
+}
+.saathi--thinking .saathi-light {
+  animation: saathi-pulse 2s ease-in-out infinite;
+}
+.saathi--speaking .saathi-mouth {
+  animation: saathi-talk 0.22s infinite alternate;
+}
+.saathi--speaking .saathi-arm {
+  transform-origin: 20% 10%;
+  animation: saathi-wave 1.6s ease-in-out infinite alternate;
+}
+.saathi--error .saathi-light {
+  fill: #b3261e;
+}
+.saathi--error .saathi-eye {
+  animation: none;
+  transform: scaleY(0.35);
+}
+@keyframes saathi-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes saathi-talk {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1.3);
+  }
+}
+@keyframes saathi-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes saathi-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes saathi-think {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes saathi-wave {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saathi *,
+  .saathi {
+    animation: none !important;
+  }
+}
+
+/* Map attribution and controls follow the theme (MapLibre ships light-only defaults). */
+[data-scheme="dark"] .maplibregl-ctrl-attrib,
+[data-scheme="dark"] .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--ink-2);
+}
+[data-scheme="dark"] .maplibregl-ctrl-attrib a {
+  color: var(--ink);
+}
+[data-scheme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.maplibregl-ctrl-group {
+  border-radius: var(--radius-control) !important;
+  box-shadow: var(--shadow-card) !important;
+  overflow: hidden;
+}
+[data-scheme="dark"] .maplibregl-ctrl-group {
+  background: var(--surface);
+}
+[data-scheme="dark"] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+[data-scheme="dark"] .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(0.9);
+}
+
+/* The rail's one ornament: faint contour lines, like a topographic sheet of the hills, under the menu. */
+.rail-contours {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 220' fill='none' stroke='white' stroke-width='1'%3E%3Cpath d='M-10 120 C25 92 60 98 100 70 S180 40 270 58'/%3E%3Cpath d='M-10 140 C30 112 70 118 110 90 S190 60 270 80'/%3E%3Cpath d='M-10 160 C40 132 80 140 120 112 S200 84 270 102'/%3E%3Cpath d='M-10 180 C50 154 90 162 130 134 S210 106 270 124'/%3E%3Cpath d='M-10 200 C60 176 100 184 140 156 S220 128 270 146'/%3E%3Cpath d='M-10 220 C70 198 110 206 150 178 S230 150 270 168'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: bottom left;
+  background-size: 100% auto;
+  opacity: 0.09;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Glass: a frosted surface for things that float (header, menus, map overlays, the Saathi panel,
+   the composer). Text on glass uses the same tokens as on panels; the glass is at least 62% opaque,
+   so contrast stays between the panel and page values that test/themes.test.ts checks.
+   Browsers without backdrop-filter get the solid surface instead.
+   --------------------------------------------------------------------------------------------- */
+@layer components {
+.glass,
+.glass-strong {
+  background: var(--surface);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+  .glass-strong {
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: blur(32px) saturate(150%);
+    backdrop-filter: blur(32px) saturate(150%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+}
+
+/* Map overlays on glass */
+.maplibregl-ctrl-group,
+.maplibregl-popup-content {
+  background: var(--glass-strong) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-edge);
+  color: var(--ink);
+}
+.maplibregl-popup-content {
+  border-radius: var(--radius-control) !important;
+  box-shadow: var(--shadow-raised) !important;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Motion. One entrance for the page, one for new messages, a press for buttons, an opening for
+   menus. 160-280 ms, ease-out. Nothing moves when the person asks for reduced motion.
+   --------------------------------------------------------------------------------------------- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter > * {
+    animation: rise-in 280ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .page-enter > *:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .page-enter > *:nth-child(n + 3) {
+    animation-delay: 80ms;
+  }
+  .message-enter {
+    animation: rise-in 240ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  .menu-enter {
+    animation: pop-in 160ms ease-out both;
+    transform-origin: top right;
+  }
+  .press {
+    transition-property: background-color, border-color, color, box-shadow, transform;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* The contour motif in the theme's accent, for the dashboard hero. A mask lets one drawing take
+   every theme's colour. Decorative only. */
+.hero-contours {
+  background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 220' fill='none' stroke='white' stroke-width='1'%3E%3Cpath d='M-10 120 C25 92 60 98 100 70 S180 40 270 58'/%3E%3Cpath d='M-10 140 C30 112 70 118 110 90 S190 60 270 80'/%3E%3Cpath d='M-10 160 C40 132 80 140 120 112 S200 84 270 102'/%3E%3Cpath d='M-10 180 C50 154 90 162 130 134 S210 106 270 124'/%3E%3Cpath d='M-10 200 C60 176 100 184 140 156 S220 128 270 146'/%3E%3Cpath d='M-10 220 C70 198 110 206 150 178 S230 150 270 168'/%3E%3C/svg%3E") no-repeat right bottom / min(44rem, 70%) auto;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 220' fill='none' stroke='white' stroke-width='1'%3E%3Cpath d='M-10 120 C25 92 60 98 100 70 S180 40 270 58'/%3E%3Cpath d='M-10 140 C30 112 70 118 110 90 S190 60 270 80'/%3E%3Cpath d='M-10 160 C40 132 80 140 120 112 S200 84 270 102'/%3E%3Cpath d='M-10 180 C50 154 90 162 130 134 S210 106 270 124'/%3E%3Cpath d='M-10 200 C60 176 100 184 140 156 S220 128 270 146'/%3E%3Cpath d='M-10 220 C70 198 110 206 150 178 S230 150 270 168'/%3E%3C/svg%3E") no-repeat right bottom / min(44rem, 70%) auto;
+  opacity: 0.12;
 }

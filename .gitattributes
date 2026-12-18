@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Brand assets are used byte for byte: never normalise line endings
+app/public/brand/* -text

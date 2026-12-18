@@ -8,7 +8,7 @@ import { z } from "zod";
 export const ASSISTANT_CONTEXT_KEY = "cip.assistant.context.v1";
 export const MAX_CONTEXT_CHARS = 6000;
 
-export const ContextTypeSchema = z.enum(["chart", "metric", "region", "hotspot", "comparison", "insight", "filters"]);
+export const ContextTypeSchema = z.enum(["chart", "metric", "region", "hotspot", "comparison", "insight", "filters", "page"]);
 
 export const AssistantContextSchema = z
   .object({
